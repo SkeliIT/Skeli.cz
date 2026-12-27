@@ -608,11 +608,13 @@
     var back = document.createElement('canvas'), front = document.createElement('canvas');
     back.className = 'ff-layer'; front.className = 'ff-layer ff-front';
     back.setAttribute('aria-hidden', 'true'); front.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(back); document.body.appendChild(front);
+    // telefon: jen jedno plátno (každé další přes celou obrazovku musí čip skládat v každém snímku) a nejvýš 30 snímků/s
+    var phone = matchMedia('(pointer: coarse)').matches, lastAt = 0, dots = {};
+    document.body.appendChild(back); if (!phone) document.body.appendChild(front);
     var gb = back.getContext('2d'), gf = front.getContext('2d'), W = 0, H = 0, P = [], t = 0;
-    var skip = false, mx = -1e4, my = -1e4, vx = 0, vy = 0, col = '#ff3b30', col2 = '#ff8a3d', flake = '#ffffff';
+    var mx = -1e4, my = -1e4, vx = 0, vy = 0, col = '#ff3b30', col2 = '#ff8a3d', flake = '#ffffff';
     function mk(y) {
-      return { front: Math.random() < 0.1, x: Math.random() * W, y: y, r: 0.6 + Math.random() * 1.6, s: 0.2 + Math.random() * 0.55,
+      return { front: !phone && Math.random() < 0.1, x: Math.random() * W, y: y, r: 0.6 + Math.random() * 1.6, s: 0.2 + Math.random() * 0.55,
                ph: Math.random() * 6.3, dx: 0, dy: 0, a: 0.35 + Math.random() * 0.55 };
     }
     function size() {
@@ -644,13 +646,24 @@
     document.addEventListener('pjax:done', findLocal);
     addEventListener('pointermove', function (e) { if (mx > -1e4) { vx = e.clientX - mx; vy = e.clientY - my; } mx = e.clientX; my = e.clientY; }, { passive: true });
     addEventListener('touchmove', function (e) { var p = e.touches[0]; if (!p) return; if (mx > -1e4) { vx = p.clientX - mx; vy = p.clientY - my; } mx = p.clientX; my = p.clientY; }, { passive: true });
-    (function loop() {
+    // svítící bod se nakreslí jednou do malého obrázku a pak se jen razítkuje (dřív nový přechod pro každý bod v každém snímku)
+    function dot() {
+      var key = col + col2, d = dots[key]; if (d) return d;
+      d = document.createElement('canvas'); d.width = d.height = 32;
+      var x = d.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,245,225,.95)'); gr.addColorStop(0.25, col2); gr.addColorStop(0.55, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      dots = {}; dots[key] = d; return d;   // stačí poslední barva
+    }
+    (function loop(now) {
       requestAnimationFrame(loop);
+      now = now || performance.now();
+      if ((phone || low()) && now - lastAt < 30) return;   // podle času, ne podle snímků: displej může mít 60 i 90 Hz
+      var k = Math.min(3, (now - lastAt) / 16.7), frameNo = Math.floor(t / 20); lastAt = now;   // k = kolik snímků po 1/60 s uběhlo, rychlost je tak všude stejná
       // schovaná záložka, otevřená hra a proměna úvodu před premiérou (body.pm-sede, js/premiera-uvod.js – okno je zakryje): nekreslit
       if (document.hidden || document.documentElement.classList.contains('kpong-open') || document.body.classList.contains('pm-sede')) { gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H); if (gl2) gl2.clearRect(0, 0, W, H); return; }
-      if (low() && (skip = !skip)) return;   // lehký režim: každý druhý snímek
-      t++;
-      if (t % 20 === 0) colors();   // barva se mění s fotkou (přelévá se 4 s), stačí ji číst občas
+      t += k;
+      if (Math.floor(t / 20) !== frameNo) colors();   // barva se mění s fotkou (přelévá se 4 s), stačí ji číst občas
       var snow = document.body.classList.contains('light');
       gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
       var lr = null;
@@ -662,9 +675,9 @@
       for (var i = 0; i < P.length; i++) {
         var p = P[i], ddx = p.x - mx, ddy = p.y - my, d2 = ddx * ddx + ddy * ddy;
         if (d2 < 140 * 140) { var f = (1 - Math.sqrt(d2) / 140) * 0.06; p.dx += vx * f + ddx * 0.002; p.dy += vy * f + ddy * 0.002; }
-        p.dx *= 0.95; p.dy *= 0.95;
-        p.x += Math.sin(t * (snow ? 0.02 : 0.01) + p.ph) * (snow ? 0.6 : 0.3) + p.dx;
-        p.y += snow ? p.s * 0.9 + p.dy : -(p.s - p.dy);
+        var damp = Math.pow(0.95, k); p.dx *= damp; p.dy *= damp;
+        p.x += (Math.sin(t * (snow ? 0.02 : 0.01) + p.ph) * (snow ? 0.6 : 0.3) + p.dx) * k;
+        p.y += (snow ? p.s * 0.9 + p.dy : -(p.s - p.dy)) * k;
         if (!snow && p.y < -10) { P[i] = mk(H + 10); continue; }
         if (snow && p.y > H + 10) { P[i] = mk(-10); continue; }
         if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10;
@@ -676,13 +689,11 @@
           continue;
         }
         var tw = 0.7 + 0.3 * Math.sin(t * 0.022 + p.ph * 3), R = p.r * 1.6;
-        var gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
-        gr.addColorStop(0, 'rgba(255,245,225,.95)'); gr.addColorStop(0.25, col2); gr.addColorStop(0.55, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.globalAlpha = p.a * tw * (p.front ? 0.65 : 1); g.fillStyle = gr;
-        g.beginPath(); g.arc(p.x, p.y, R, 0, 6.283); g.fill();
-        if (lr && !p.front) { gl2.globalAlpha = g.globalAlpha; gl2.fillStyle = gr; gl2.beginPath(); gl2.arc(p.x, p.y, R, 0, 6.283); gl2.fill(); }
+        var im = dot();
+        g.globalAlpha = p.a * tw * (p.front ? 0.65 : 1); g.drawImage(im, p.x - R, p.y - R, R * 2, R * 2);
+        if (lr && !p.front) { gl2.globalAlpha = g.globalAlpha; gl2.drawImage(im, p.x - R, p.y - R, R * 2, R * 2); }
       }
-      vx *= 0.8; vy *= 0.8;
+      vx *= Math.pow(0.8, k); vy *= Math.pow(0.8, k);
     })();
   }
   fireflies();
@@ -701,7 +712,7 @@
     // jen když stránka opravdu má zelenou barvu fotky s mikrofonem – ne na stránce písně ani u videa na Hudbě (barvu tam určuje video)
     // (kolem premiéry je web černobílý – body.pm-sede – zelené bublinky tam nepatří: nové nevzniknou, staré prasknou)
     function green() { return always || (painted === 'mic' && !songColor && !document.body.classList.contains('light') && !document.body.classList.contains('pm-sede')); }
-    function size() { var d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
+    function size() { var d = Math.min(matchMedia('(pointer: coarse)').matches ? 1.25 : 2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
     size(); addEventListener('resize', size);
     // lem záře v kouři: v .smoke-edge.b leží ve 26 % výšky odspodu, v převráceném .t ve 26 % shora (js/smoke.js: 0,42 × výška ÷ 1,6)
     function rims() {
@@ -749,7 +760,7 @@
       if (best) { pop(best, true); swallow = true; setTimeout(function () { swallow = false; }, 600); start(); }
     }, true);
     addEventListener('click', function (e) { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
-    function start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    function start() { if (!raf) { cv.style.display = ''; last = performance.now(); raf = requestAnimationFrame(frame); } }
     function frame(now) {
       raf = 0;
       var dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -794,6 +805,7 @@
       });
       g.globalAlpha = 1;
       if (on || B.length || drops.length) raf = requestAnimationFrame(frame);
+      else cv.style.display = 'none';   // prázdné plátno přes celou obrazovku nemá čip zdržovat
     }
     // jednou za chvíli zkontroluje, jestli je zelená (pak se kreslí, dokud jsou bublinky)
     setInterval(function () { if (green() && !low() && !document.hidden) start(); }, 1000);

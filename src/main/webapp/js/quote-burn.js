@@ -50,6 +50,8 @@
   cv.setAttribute('aria-hidden', 'true');
   box.appendChild(cv);
   var g = cv.getContext('2d');
+  // telefon: menší plátno a méně obláčků a jisker, ať laser píše plynule
+  var phone = matchMedia('(pointer: coarse)').matches;
   var spot = null, sparks = [], smoke = [], sprites = [], last = performance.now(), done = false;
 
   // smoke sprites: soft wisps of turbulent noise that fade out round the edges (made once)
@@ -85,7 +87,7 @@
     // proměna úvodu před premiérou (js/premiera-uvod.js) citát schová: nekreslit naprázdno, jen počkat
     if (box.closest('.pm-hero, .pm-odchod')) { last = now; requestAnimationFrame(loop); return; }
     var dt = Math.min(.05, (now - last) / 1000); last = now;
-    var dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+    var dpr = Math.min(phone ? 1.25 : 2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     var light = document.body.classList.contains('light');
@@ -95,8 +97,8 @@
       var hot = g.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, 12);
       hot.addColorStop(0, 'rgba(255,255,240,' + fl + ')'); hot.addColorStop(.3, 'rgba(255,180,60,' + (.75 * fl) + ')'); hot.addColorStop(1, 'rgba(255,60,0,0)');
       g.fillStyle = hot; g.beginPath(); g.arc(spot.x, spot.y, 12, 0, 6.283); g.fill();
-      for (var k = 0; k < 2; k++) sparks.push({ x: spot.x, y: spot.y, vx: (Math.random() - .5) * 220, vy: -50 - Math.random() * 170, life: .2 + Math.random() * .4, age: 0 });
-      if (Math.random() < .4) smoke.push({ x: spot.x + (Math.random() - .5) * 4, y: spot.y - 4, age: 0, life: 2 + Math.random(), size: 10 + Math.random() * 8,
+      for (var k = 0; k < (phone ? 1 : 2); k++) sparks.push({ x: spot.x, y: spot.y, vx: (Math.random() - .5) * 220, vy: -50 - Math.random() * 170, life: .2 + Math.random() * .4, age: 0 });
+      if (Math.random() < (phone ? .15 : .4)) smoke.push({ x: spot.x + (Math.random() - .5) * 4, y: spot.y - 4, age: 0, life: 2 + Math.random(), size: 10 + Math.random() * 8,
         grow: 22 + Math.random() * 18, rot: Math.random() * 6.283, vr: (Math.random() - .5) * .9, seed: Math.random() * 9, sp: sprites[Math.floor(Math.random() * sprites.length)] });
     }
     g.globalCompositeOperation = 'source-over';

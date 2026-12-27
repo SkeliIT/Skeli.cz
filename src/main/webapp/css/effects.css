@@ -1932,6 +1932,10 @@ body.slide-instant::before { transition: none; }
 /* KYSELINOVÉ BUBLINKY (js/effects.js bubbles): malinkaté, vznikají v žhavém lemu kouře, kreslí se na jedno plátno */
 .acid-layer { position: fixed; inset: 0; z-index: 6; width: 100vw; height: 100vh; pointer-events: none; }
 html.low-fx .acid-layer { display: none; }
+/* telefon: fotky v pozadí stojí. Pomalé „dýchání“ (7 % za 30 s) skoro není vidět, ale čip kvůli němu skládal celou obrazovku znovu v každém snímku */
+@media (pointer: coarse) {
+  body::before, .bg-slides, .bg-slides > div, .auth-art::before { animation: none !important; will-change: auto; }
+}
 
 /* telefon: barva webu se přelévá po krocích z js/effects.js (setAccents), ne CSS přechodem v každém snímku */
 body.paint-steps { transition: none; }

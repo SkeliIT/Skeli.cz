@@ -8,6 +8,7 @@
    a bez WebGL se nespustí – zůstane klidný přechod z CSS (css/effects.css, .smoke-edge). */
 (function () {
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phone = matchMedia('(pointer: coarse)').matches;
   function low() { return document.documentElement.classList.contains('low-fx'); }
 
   // Náhoda pro kouř je předem připravená tabulka (textura 256 × 256), ne obvyklé fract(sin(x) * 43758): to na některých
@@ -83,7 +84,7 @@
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseData());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     var U = {}; ['res', 'mp', 't', 'seed', 'base', 'ms', 'acc', 'acc2', 'bg'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
-    var flip = cv.parentNode.classList.contains('t'), t0 = performance.now(), seen = false, raf = 0, ms = 0, skip = 0, fr = 0, cs = null;
+    var flip = cv.parentNode.classList.contains('t'), t0 = performance.now(), seen = false, raf = 0, ms = 0, drawn = 0, fr = 0, cs = null;
     new IntersectionObserver(function (en) {
       seen = en[0].isIntersecting;
       if (seen && !raf) raf = requestAnimationFrame(loop);
@@ -92,10 +93,12 @@
       raf = 0;
       if (!cv.isConnected) return;                          // stránka se změnila (PJAX)
       if (!seen || document.hidden) return;                 // mimo obrazovku se nekreslí; IntersectionObserver ho znovu spustí
-      if (low() && fr && (skip = (skip + 1) % 5)) { raf = requestAnimationFrame(loop); return; }   // lehký režim: 12 snímků za sekundu (kouř se valí pomalu), první hned
+      // kouř se valí pomalu: telefon 24 snímků za sekundu, lehký režim 12 (podle času, displej může mít 60 i 90 Hz), první hned
+      if (fr && (low() || phone) && now - drawn < (low() ? 78 : 38)) { raf = requestAnimationFrame(loop); return; }
+      drawn = now;
       // lehký režim: telefon kreslí 1 bod na 1 CSS pixel (při polovině měl zlatý lem viditelné schody), velké plochy na PC
       // se zmenší tak, aby se počítalo nejvýš asi 200 000 bodů, nejméně ale polovina
-      var dpr = low() ? Math.max(.5, Math.min(1, Math.sqrt(2e5 / (cv.clientWidth * cv.clientHeight || 1)))) : Math.min(1.5, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+      var dpr = low() ? Math.max(.5, Math.min(1, Math.sqrt(2e5 / (cv.clientWidth * cv.clientHeight || 1)))) : Math.min(phone ? 1.25 : 1.5, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
       var r = cv.getBoundingClientRect(), k = W / (r.width || 1);
       ms = now - pAt < 120 ? 1 : ms * .95;
