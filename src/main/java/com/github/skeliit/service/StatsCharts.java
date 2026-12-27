@@ -14,6 +14,8 @@ public final class StatsCharts {
     private StatsCharts() {}
 
     private static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
+    static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d. M.");
+    static final DateTimeFormatter TIP_DAY = DateTimeFormatter.ofPattern("EEEE d. M.", Locale.forLanguageTag("cs"));
 
     /**
      * Křivka „lidé po dnech“: aktuální období zlatě s plochou, předchozí stejně dlouhé období čárkovaně.
@@ -26,7 +28,17 @@ public final class StatsCharts {
         long top = niceTop(max);
         double stepX = days > 1 ? (w - padL - padR) / (double) (days - 1) : 0;
         StringBuilder cur = new StringBuilder(), prev = new StringBuilder(), svg = new StringBuilder();
-        svg.append("<svg class=\"st-line\" viewBox=\"0 0 ").append(w).append(' ').append(h)
+        LocalDate first = LocalDate.now(PRAGUE).minusDays(days - 1L);
+        // texty bodů pro bublinu pod myší (js/admin-graf.js): den, teď a stejný den předchozího období
+        StringBuilder tips = new StringBuilder(), xs = new StringBuilder();
+        for (int i = 0; i < days; i++) {
+            LocalDate day = first.plusDays(i);
+            tips.append(i == 0 ? "" : "|").append(day.format(TIP_DAY)).append(i == days - 1 ? " (dnes)" : "")
+                    .append("\nLidí: ").append(series[days + i])
+                    .append("\nPředtím (").append(day.minusDays(days).format(DAY)).append("): ").append(series[i]);
+            xs.append(i == 0 ? "" : " ").append(String.format(Locale.ROOT, "%.4f", (padL + i * stepX) / w));
+        }
+        svg.append("<svg class=\"st-line\" data-tips=\"").append(tips).append("\" data-xs=\"").append(xs).append("\" viewBox=\"0 0 ").append(w).append(' ').append(h)
                 .append("\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"Lidé po dnech\">");
         // vodorovné čáry a popisky osy Y
         for (int i = 0; i <= 3; i++) {
@@ -50,12 +62,10 @@ public final class StatsCharts {
                 .append("<polyline class=\"st-cur\" points=\"").append(cur).append("\"/>")
                 .append("<circle class=\"st-end\" cx=\"").append(fmt(lastX)).append("\" cy=\"").append(fmt(lastY)).append("\" r=\"4.5\"/>");
         // popisky dnů: první, prostřední a dnes
-        LocalDate first = LocalDate.now(PRAGUE).minusDays(days - 1L);
-        DateTimeFormatter dm = DateTimeFormatter.ofPattern("d. M.");
         int[] marks = days <= 1 ? new int[]{0} : new int[]{0, (days - 1) / 2, days - 1};
         for (int i : marks) {
             double x = padL + i * stepX;
-            String label = i == days - 1 ? "dnes" : first.plusDays(i).format(dm);
+            String label = i == days - 1 ? "dnes" : first.plusDays(i).format(DAY);
             String anchor = i == 0 ? "start" : i == days - 1 ? "end" : "middle";
             svg.append("<text class=\"st-axis\" x=\"").append(fmt(x)).append("\" y=\"").append(h - 6)
                     .append("\" text-anchor=\"").append(anchor).append("\">").append(label).append("</text>");

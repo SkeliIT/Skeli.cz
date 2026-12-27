@@ -53,6 +53,8 @@
   </div>
 </nav>
 <script>
+  // grafy: čísla pod myší / prstem
+  if (!window.__adminGraf) { var ag = document.createElement('script'); ag.src = '/js/admin-graf.js?v=<%= assetVersion %>'; document.head.appendChild(ag); }
   // the phone's fold-out menu (one listener for the whole site, also after PJAX)
   if (!window.__adminSide) {
     window.__adminSide = true;

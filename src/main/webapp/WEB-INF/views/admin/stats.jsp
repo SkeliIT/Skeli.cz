@@ -208,7 +208,7 @@
         <% for (int h = 0; h < 24; h++) { %><span class="st-hh"><%= h % 3 == 0 ? String.valueOf(h) : "" %></span><% } %>
         <% for (int i = 0; i < 7; i++) { %>
           <span class="st-hd"><%= mDayNames[i] %></span>
-          <% for (int h = 0; h < 24; h++) { long v = mWeek[i][h]; String col = com.github.skeliit.service.StatsCharts.heatColor(v, mWeekMax); %><i<%= col != null ? " style=\"--c:" + col + "\"" : "" %> title="<%= mDayNames[i] %> <%= h %>:00–<%= h %>:59: <%= v %> návštěv"></i><% } %>
+          <% for (int h = 0; h < 24; h++) { long v = mWeek[i][h]; String col = com.github.skeliit.service.StatsCharts.heatColor(v, mWeekMax); %><i<%= col != null ? " style=\"--c:" + col + "\"" : "" %> title="<%= mDayNames[i] %> <%= h %>:00–<%= h %>:59 – návštěv: <%= v %>"></i><% } %>
         <% } %>
       </div>
       <div class="st-heat-legend"><span>málo</span><i style="background:<%= com.github.skeliit.service.StatsCharts.heatLegend() %>"></i><span>nejvíc (<%= mWeekMax %>)</span></div>

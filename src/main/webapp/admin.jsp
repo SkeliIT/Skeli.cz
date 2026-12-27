@@ -173,7 +173,7 @@
       <a href="/admin/stats">Všechny statistiky a grafy <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
     <div class="play-days admin-spark" role="img" aria-label="Lidé po dnech za posledních <%= chartDays %> dní">
-      <% for (int i = 0; i < visitDays.length; i++) { %><span class="play-day<%= visitDays[i] == 0 ? " zero" : "" %>" style="--h: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>%; --v: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>" title="<%= visitDays[i] %> lidí"><b><%= visitDays[i] > 0 ? visitDays[i] : "" %></b></span><% } %>
+      <% for (int i = 0; i < visitDays.length; i++) { %><span class="play-day<%= visitDays[i] == 0 ? " zero" : "" %>" style="--h: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>%; --v: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>" title="<%= java.time.LocalDate.now(java.time.ZoneId.of("Europe/Prague")).minusDays(visitDays.length - 1L - i).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. M.", java.util.Locale.forLanguageTag("cs"))) %> – lidí: <%= visitDays[i] %>"><b><%= visitDays[i] > 0 ? visitDays[i] : "" %></b></span><% } %>
     </div>
     <p class="text-dim admin-spark-note">Lidé po dnech, posledních <%= chartDays %> dní (dnes vpravo).</p>
     <%-- the round arrow under the chart: the rest of the numbers, without leaving the dashboard --%>

@@ -194,17 +194,20 @@ public final class DashboardStats {
         int w = 120, h = 36, pad = 3;
         long max = 1;
         for (long x : v) max = Math.max(max, x);
-        StringBuilder line = new StringBuilder();
+        StringBuilder line = new StringBuilder(), tips = new StringBuilder(), xs = new StringBuilder();   // tips a xs = bublina s čísly (js/admin-graf.js)
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Europe/Prague"));
         double lastX = 0, lastY = h - pad;
         for (int i = 0; i < v.length; i++) {
             double x = v.length == 1 ? w / 2.0 : pad + i * (w - 2.0 * pad) / (v.length - 1);
             double y = h - pad - v[i] * (h - 2.0 * pad) / max;
             line.append(i == 0 ? "M" : "L").append(fmt(x)).append(' ').append(fmt(y)).append(' ');
+            tips.append(i == 0 ? "" : "|").append(today.minusDays(v.length - 1L - i).format(StatsCharts.TIP_DAY)).append("\nPočet: ").append(v[i]);
+            xs.append(i == 0 ? "" : " ").append(String.format(java.util.Locale.ROOT, "%.4f", x / w));
             lastX = x; lastY = y;
         }
         String area = line + "L" + fmt(lastX) + " " + h + " L" + pad + " " + h + " Z";
         String gid = "sg-" + id;
-        return "<svg class=\"spark\" viewBox=\"0 0 " + w + " " + h + "\" preserveAspectRatio=\"none\" aria-hidden=\"true\">"
+        return "<svg class=\"spark\" data-tips=\"" + tips + "\" data-xs=\"" + xs + "\" viewBox=\"0 0 " + w + " " + h + "\" preserveAspectRatio=\"none\" aria-hidden=\"true\">"
                 + "<defs><linearGradient id=\"" + gid + "\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">"
                 + "<stop offset=\"0\" stop-color=\"currentColor\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"currentColor\" stop-opacity=\"0\"/>"
                 + "</linearGradient></defs>"

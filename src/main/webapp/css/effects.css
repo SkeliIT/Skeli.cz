@@ -1474,6 +1474,12 @@ body.light .kevin-bubble:has(.kevin-extra:not([hidden])) { --glass: rgba(255, 25
 html.low-fx *, html.low-fx *::before, html.low-fx *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.low-fx body { --panel: rgba(18, 18, 21, .92); }
 html.low-fx body.light { --panel: rgba(255, 255, 255, .93); }
+/* totéž rozmazané sklo na každém telefonu: za kartami létají světlušky, takže ho čip rozmazával při každém jejich pohybu znovu */
+@media (pointer: coarse) {
+  *, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+  body { --panel: rgba(18, 18, 21, .92); }
+  body.light { --panel: rgba(255, 255, 255, .93); }
+}
 html.low-fx body::after, html.low-fx .hero-particles, html.low-fx .lyric-ambient { display: none !important; }
 /* fotky pozadí se střídají i tady (nesou barvu webu), jen nedýchají */
 html.low-fx .bg-slides { animation: none !important; will-change: auto; }
@@ -1556,6 +1562,8 @@ body.light .home-page.ulice .ticker { background: color-mix(in srgb, var(--accen
 .home-page.ulice .ticker a { color: var(--text); font-size: var(--fs-small); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
 .home-page.ulice .ticker a i { color: var(--accent); margin-right: 6px; }
 .home-page.ulice .ticker a:hover { color: var(--accent); }
+/* na telefonu běžící pás s názvy písní není: jezdil pořád a bral plynulost ostatním efektům (písně jsou hned pod ním i v menu) */
+@media (pointer: coarse) { .home-page.ulice .ticker { display: none; } }
 
 
 /* pás s fotkou: nahoře i dole se ztrácí kouřem */

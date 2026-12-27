@@ -2251,6 +2251,13 @@ body.light .vis-switch span { background: rgba(0, 0, 0, .18); }
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   animation: kevin-secret-shine 6s ease-in-out infinite;
 }
+/* že je jméno odkaz na skutečné fotky, má být vidět hned: tečkované podtržení a za jménem kulatá fotka opravdového Kevina */
+.about-text a.kevin-secret { text-decoration: underline dotted 2px var(--accent); text-underline-offset: 5px; white-space: nowrap; }
+.about-text a.kevin-secret::after {
+  content: ""; display: inline-block; width: 1.7em; height: 1.7em; margin: -.45em .1em -.45em .3em; vertical-align: middle; border-radius: 50%;
+  background: url('/img/kevin-foto/1-sm.webp') center / cover; box-shadow: 0 0 0 2px var(--accent); transition: scale .2s;
+}
+.about-text a.kevin-secret:hover::after { scale: 1.15; }
 body.light .about-text a.kevin-secret { --shine: #e6b730; }
 @keyframes kevin-secret-shine { 0%, 70% { background-position: 100% 0; } 92%, 100% { background-position: 0 0; } }
 .kevin-cat {
