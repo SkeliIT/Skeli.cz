@@ -188,6 +188,12 @@ body.light .hero-quote.is-burnt .qc { animation: none; }
   .hero-quote-text { font-size: 2.15rem; }
   .hero-quote-song { font-size: 1.45rem; }
 }
+/* telefon: záře každého písmene se při chladnutí nepřekresluje v každém snímku, ale v 16 krocích (oko to nepozná), a po
+   vypálení nedýchá každé písmeno zvlášť – to byly desítky vrstev s filtrem napořád */
+@media (pointer: coarse) {
+  .hero-quote.is-burning .qc.burnt { animation-timing-function: steps(8); }
+  .hero-quote.is-burnt .qc { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) { .hero-quote.is-burnt .qc { animation: none; } }
 
 /* equalizer bars */

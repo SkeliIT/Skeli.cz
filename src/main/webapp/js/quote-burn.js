@@ -141,10 +141,10 @@
     setTimeout(function () {
       c.style.setProperty('--d', d + 'ms');
       c.classList.add('burning');
-      var t0 = performance.now();
+      var t0 = performance.now(), cr = c.getBoundingClientRect(), br = cv.getBoundingClientRect();   // poloha písmene stačí změřit jednou
       (function move(now) {
         if (!document.body.contains(cv)) return;
-        var k = Math.min(1, (now - t0) / d), cr = c.getBoundingClientRect(), br = cv.getBoundingClientRect();
+        var k = Math.min(1, (now - t0) / d);
         spot = { x: cr.left - br.left + cr.width * k, y: cr.top - br.top + cr.height * (.5 - .2 * Math.sin(k * Math.PI * 2.2)) };
         if (k < 1) requestAnimationFrame(move);
         else { c.classList.remove('burning'); c.classList.add('burnt'); idx++; next(); }

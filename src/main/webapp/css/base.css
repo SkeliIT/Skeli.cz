@@ -104,6 +104,10 @@ body.light.is-admin { --accent: #a37b00; --accent-2: #2f7fd6; }
 /* Reset-ish */
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Web má vlastní tmavý i světlý vzhled: prohlížeč ho nemá sám přebarvovat (tmavý režim v Samsung Internetu měnil barvy
+   stránky a po stranách úvodu dělal šedé pruhy; starší verze to neposlechnou). Podle toho jsou tmavé i posuvníky a pole. */
+html { color-scheme: only dark; }
+html:has(body.light) { color-scheme: only light; }
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 16px);

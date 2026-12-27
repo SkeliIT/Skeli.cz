@@ -132,6 +132,7 @@
     <link rel="icon" href="<%= ctx %>/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="<%= ctx %>/apple-touch-icon.png" />
     <meta name="theme-color" content="#09090b" />
+    <meta name="color-scheme" content="dark light" />
     <%-- icons and fonts from our own server: no visitor IP goes to Google or a CDN (privacy) --%>
     <link rel="stylesheet" href="<%= ctx %>/vendor/fontawesome/css/all.min.css?v=<%= assetVersion %>">
     <link rel="stylesheet" href="<%= ctx %>/fonts/fonts.css?v=<%= assetVersion %>">
