@@ -4,7 +4,7 @@
    (b = pod obsahem, kouř nahoru do fotky; t = převrácený, nad obsahem).
    Dvě barvy: předěl může mít v --smoke-l / --smoke-r barvu levé a pravé poloviny (stránka písně je dostává od efektu
    u videa, js/clip-fx.js), uprostřed se nepravidelně slijí; bez nich je celý v --accent.
-   Kreslí se jen tehdy, když je předěl vidět. Na slabém telefonu (html.low-fx) kreslí v menším rozlišení a pomaleji, při omezení pohybu
+   Kreslí se jen tehdy, když je předěl vidět. Na slabém telefonu (html.low-fx) kreslí pomaleji a jen s omezeným počtem bodů, při omezení pohybu
    a bez WebGL se nespustí – zůstane klidný přechod z CSS (css/effects.css, .smoke-edge). */
 (function () {
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,8 +73,10 @@
       raf = 0;
       if (!cv.isConnected) return;                          // stránka se změnila (PJAX)
       if (!seen || document.hidden) return;                 // mimo obrazovku se nekreslí; IntersectionObserver ho znovu spustí
-      if (low() && (skip = (skip + 1) % 3)) { raf = requestAnimationFrame(loop); return; }   // lehký režim: 20 snímků za sekundu
-      var dpr = low() ? 0.5 : Math.min(1.5, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+      if (low() && fr && (skip = (skip + 1) % 5)) { raf = requestAnimationFrame(loop); return; }   // lehký režim: 12 snímků za sekundu (kouř se valí pomalu), první hned
+      // lehký režim: telefon kreslí 1 bod na 1 CSS pixel (při polovině měl zlatý lem viditelné schody), velké plochy na PC
+      // se zmenší tak, aby se počítalo nejvýš asi 200 000 bodů, nejméně ale polovina
+      var dpr = low() ? Math.max(.5, Math.min(1, Math.sqrt(2e5 / (cv.clientWidth * cv.clientHeight || 1)))) : Math.min(1.5, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
       var r = cv.getBoundingClientRect(), k = W / (r.width || 1);
       ms = now - pAt < 120 ? 1 : ms * .95;
@@ -95,7 +97,7 @@
 
   var n = 0;
   function init() {
-    if (reduced) return;   // v lehkém režimu poloviční rozlišení a 20 snímků za sekundu
+    if (reduced) return;   // v lehkém režimu méně bodů a 12 snímků za sekundu
     document.querySelectorAll('.smoke-edge canvas:not([data-on])').forEach(function (cv) {
       cv.setAttribute('data-on', '');
       if (start(cv, ++n * 3.7)) cv.parentNode.classList.add('live');

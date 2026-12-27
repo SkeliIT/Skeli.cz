@@ -1539,7 +1539,9 @@ body.light .home-page.ulice .hero-quote { --burn: color-mix(in srgb, var(--accen
 .smoke-edge:not(.live)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, var(--bg) 72%); }
 
 /* všechno pod hlavičkou na plné barvě stránky (přes celou šířku), nad kouřem */
-.home-page.ulice .home-below { position: relative; z-index: 2; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+/* barva až ke krajům je obyčejná plocha, ne obří stín: na Samsungu Galaxy A17 zůstaly po stranách šedé pruhy */
+.home-page.ulice .home-below { position: relative; z-index: 2; background: var(--bg); clip-path: inset(0 -100vmax); }
+.home-page.ulice .home-below::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw; background: var(--bg); pointer-events: none; }
 
 /* pás s názvy písní */
 .home-page.ulice .ticker { width: 100vw; margin: 0 calc(50% - 50vw) 34px; overflow: hidden; border-block: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); background: color-mix(in srgb, var(--accent) 4%, rgba(0, 0, 0, .35)); }
