@@ -27,7 +27,7 @@ public final class StatsCharts {
         for (long v : series) max = Math.max(max, v);
         long top = niceTop(max);
         double stepX = days > 1 ? (w - padL - padR) / (double) (days - 1) : 0;
-        StringBuilder cur = new StringBuilder(), prev = new StringBuilder(), svg = new StringBuilder();
+        StringBuilder cur = new StringBuilder(), prev = new StringBuilder(), svg = new StringBuilder("<div class=\"st-linebox\">"), marksHtml = new StringBuilder();
         LocalDate first = LocalDate.now(PRAGUE).minusDays(days - 1L);
         // texty bodů pro bublinu pod myší (js/admin-graf.js): den, teď a stejný den předchozího období
         StringBuilder tips = new StringBuilder(), xs = new StringBuilder();
@@ -45,8 +45,9 @@ public final class StatsCharts {
             long v = top * i / 3;
             double y = y(v, top, h, padT, padB);
             svg.append("<line class=\"st-grid\" x1=\"").append(padL).append("\" x2=\"").append(w - padR)
-                    .append("\" y1=\"").append(fmt(y)).append("\" y2=\"").append(fmt(y)).append("\"/>")
-                    .append("<text class=\"st-axis\" x=\"2\" y=\"").append(fmt(y + 4)).append("\">").append(v).append("</text>");
+                    .append("\" y1=\"").append(fmt(y)).append("\" y2=\"").append(fmt(y)).append("\"/>");
+            // popisky a tečka jsou HTML nad grafem: SVG se roztahuje do šířky a písmo by se deformovalo s ním
+            marksHtml.append("<span class=\"st-y\" style=\"top:").append(fmt(y * 100 / h)).append("%\">").append(v).append("</span>");
         }
         double lastX = padL, lastY = h - padB;
         for (int i = 0; i < days; i++) {
@@ -60,17 +61,17 @@ public final class StatsCharts {
                 .append(cur).append(' ').append(fmt(lastX)).append(',').append(h - padB).append("\"/>")
                 .append("<polyline class=\"st-prev\" points=\"").append(prev).append("\"/>")
                 .append("<polyline class=\"st-cur\" points=\"").append(cur).append("\"/>")
-                .append("<circle class=\"st-end\" cx=\"").append(fmt(lastX)).append("\" cy=\"").append(fmt(lastY)).append("\" r=\"4.5\"/>");
+                .append("</svg>");
+        marksHtml.append("<i class=\"st-dot\" style=\"left:").append(fmt(lastX * 100 / w)).append("%;top:").append(fmt(lastY * 100 / h)).append("%\"></i>");
         // popisky dnů: první, prostřední a dnes
         int[] marks = days <= 1 ? new int[]{0} : new int[]{0, (days - 1) / 2, days - 1};
         for (int i : marks) {
             double x = padL + i * stepX;
             String label = i == days - 1 ? "dnes" : first.plusDays(i).format(DAY);
-            String anchor = i == 0 ? "start" : i == days - 1 ? "end" : "middle";
-            svg.append("<text class=\"st-axis\" x=\"").append(fmt(x)).append("\" y=\"").append(h - 6)
-                    .append("\" text-anchor=\"").append(anchor).append("\">").append(label).append("</text>");
+            String at = i == 0 ? "first" : i == days - 1 ? "last" : "mid";
+            marksHtml.append("<span class=\"st-x ").append(at).append("\" style=\"left:").append(fmt(x * 100 / w)).append("%\">").append(label).append("</span>");
         }
-        return svg.append("</svg>").toString();
+        return svg.append(marksHtml).append("</div>").toString();
     }
 
     /** Kolečko s podíly (zařízení): části = {klíč, počet}; barva z CSS třídy st-seg-klíč. */
@@ -120,6 +121,26 @@ public final class StatsCharts {
             Map.entry("spotify", "#1ed760"), Map.entry("apple", "#fa57c1"));
 
     public static String brand(String key) { return BRAND.getOrDefault(key, "#e6b730"); }
+
+    /** Zdroje návštěv: klíč → {název, ikona Font Awesome}. */
+    public static final Map<String, String[]> SOURCES = Map.ofEntries(
+            Map.entry("primo", new String[]{"Napřímo", "fa-solid fa-link"}),
+            Map.entry("instagram", new String[]{"Instagram", "fa-brands fa-instagram"}),
+            Map.entry("facebook", new String[]{"Facebook", "fa-brands fa-facebook"}),
+            Map.entry("youtube", new String[]{"YouTube", "fa-brands fa-youtube"}),
+            Map.entry("tiktok", new String[]{"TikTok", "fa-brands fa-tiktok"}),
+            Map.entry("spotify", new String[]{"Spotify", "fa-brands fa-spotify"}),
+            Map.entry("apple", new String[]{"Apple Music", "fa-brands fa-apple"}),
+            Map.entry("google", new String[]{"Google", "fa-brands fa-google"}),
+            Map.entry("seznam", new String[]{"Seznam", "fa-solid fa-magnifying-glass"}),
+            Map.entry("bing", new String[]{"Bing", "fa-solid fa-magnifying-glass"}),
+            Map.entry("duckduckgo", new String[]{"DuckDuckGo", "fa-solid fa-magnifying-glass"}),
+            Map.entry("x", new String[]{"X (Twitter)", "fa-solid fa-hashtag"}),
+            Map.entry("whatsapp", new String[]{"WhatsApp", "fa-brands fa-whatsapp"}),
+            Map.entry("discord", new String[]{"Discord", "fa-brands fa-discord"}));
+
+    /** Název a ikona zdroje; neznámý (třeba cizí web) = jeho adresa a zeměkoule. */
+    public static String[] source(String key) { return SOURCES.getOrDefault(key, new String[]{key, "fa-solid fa-globe"}); }
 
     // ---------- pomocné ----------
     private static long niceTop(long max) {

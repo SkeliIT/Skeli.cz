@@ -38,7 +38,7 @@ public class AdminPanelIT extends UiTestSupport {
         waitReady();
 
         assertTrue(driver.getCurrentUrl().endsWith("/admin.jsp"), "got: " + driver.getCurrentUrl());
-        assertEquals("Admin", driver.findElement(By.cssSelector(".admin-head h2")).getText());
+        assertTrue(driver.findElement(By.cssSelector(".admin-head h2")).getText().toLowerCase().contains(adminName.toLowerCase()), "pozdrav se jménem");
         assertFalse(driver.findElements(By.cssSelector(".admin-side a.active[href='/admin.jsp']")).isEmpty(), "the side menu marks the dashboard");
         assertFalse(driver.findElements(By.cssSelector("a[href='/admin/comments']")).isEmpty(), "the dashboard links to the comments");
     }
@@ -545,12 +545,14 @@ public class AdminPanelIT extends UiTestSupport {
     }
 
     @Test
-    @DisplayName("Nástěnka ukáže Dnes a 8 dlaždic, Statistiky 10 widgetů za celou dobu a počítadla jdou vynulovat")
+    @DisplayName("Nástěnka ukáže čtyři čísla a jeden graf, Statistiky 10 widgetů za celou dobu a počítadla jdou vynulovat")
     void visitStatsAndReset() throws Exception {
         driver.get(BASE_URL + "/admin.jsp");
-        assertFalse(driver.findElements(By.cssSelector(".today-board .today-big")).isEmpty(), "pás Dnes na nástěnce");
-        assertEquals(24, driver.findElements(By.cssSelector(".today-board .hour")).size(), "příchody po hodinách");
-        assertEquals(8, driver.findElements(By.cssSelector(".kpi-grid .kpi")).size(), "dlaždice za období (i Spotify, YouTube, Apple zvlášť)");
+        assertEquals(4, driver.findElements(By.cssSelector(".nd-nums .nd-num")).size(), "čtyři čísla");
+        assertEquals(1, driver.findElements(By.cssSelector(".nd-people svg[data-tips]")).size(), "jeden graf lidí po dnech");
+        driver.get(BASE_URL + "/admin.jsp?days=1");
+        assertEquals(24, driver.findElements(By.cssSelector(".nd-people .hour")).size(), "dnes = příchody po hodinách");
+        assertEquals(0, driver.findElements(By.cssSelector(".nd-people svg[data-tips]")).size(), "dnes bez křivky");
         driver.get(BASE_URL + "/admin/stats?d=0");
         assertEquals(11, driver.findElements(By.cssSelector("[data-widgets] > .w")).size(), "widgety statistik (i CatSmash)");
         assertFalse(driver.findElements(By.cssSelector("details#stats")).isEmpty(), "jak se počítá a vynulování dole");

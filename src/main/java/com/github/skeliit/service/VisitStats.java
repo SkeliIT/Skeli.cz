@@ -370,6 +370,16 @@ public final class VisitStats {
         return out;
     }
 
+    /** Nejpouštěnější písně za období: texty, videa a karaoke sečtené podle názvu (nástěnka adminu). */
+    public static List<String[]> topPlaysAll(int days, int limit) throws SQLException {
+        Map<String, Long> sum = new java.util.HashMap<>();
+        for (String kind : PLAY_KINDS) for (String[] r : topPlays(kind, days, 100)) sum.merge(r[0], Long.parseLong(r[1]), Long::sum);
+        List<String[]> out = new ArrayList<>();
+        sum.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(limit).forEach(e -> out.add(new String[]{e.getKey(), String.valueOf(e.getValue())}));
+        return out;
+    }
+
     /** People (visitors) on each of the last {@code days} days, the oldest first (today last). */
     public static long[] dailyVisits(int days) throws SQLException {
         long[] out = new long[days];

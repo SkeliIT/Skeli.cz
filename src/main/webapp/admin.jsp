@@ -24,203 +24,130 @@
   try { nUserReports = new com.github.skeliit.dao.ModerationDao().openReportCount(); } catch (java.sql.SQLException e) { application.log("Admin to-do", e); }
   int nChatReports = 0;
   try { nChatReports = new com.github.skeliit.dao.ChatDao().openReportCount(); } catch (java.sql.SQLException e) { application.log("Admin to-do", e); }
-  // Czech plurals: 1 / 2–4 / 5 and more
-  String reportsText = nReports == 1 ? "nahlášený komentář čeká na rozhodnutí" : nReports < 5 ? "nahlášené komentáře čekají na rozhodnutí" : "nahlášených komentářů čeká na rozhodnutí";
-  String clipsText = nClipsAlone == 1 ? "video z YouTube zatím není u žádné písně" : nClipsAlone < 5 ? "videa z YouTube zatím nejsou u žádné písně" : "videí z YouTube zatím není u žádné písně";
-  String clipsTail = nClipsAlone == 1 ? " – v Diskografii je jen jako video, bez textu a bez stránky písně" : " – v Diskografii jsou jen jako videa, bez textu a bez stránky písně";
-  String clipsHint = "Přiřaď k písni v Textech, nebo odklikni ✓, když je to tak správně.";
-  String siteReportsText = nSiteReports == 1 ? "problém nahlásil návštěvník Kevinovi" : nSiteReports < 5 ? "problémy nahlásili návštěvníci Kevinovi" : "problémů nahlásili návštěvníci Kevinovi";
-  String lyricHelpText = nLyricHelp == 1 ? "text poslal návštěvník k písni, kde hledáme pomoc" : nLyricHelp < 5 ? "texty poslali návštěvníci k písním, kde hledáme pomoc" : "textů poslali návštěvníci k písním, kde hledáme pomoc";
+  // tvar slova podle čísla (1 komentář, 2 komentáře, 5 komentářů) – společné pravidlo I18n.plural
+  java.util.function.BiFunction<String[], Long, String> word = (w, c) -> { String f = com.github.skeliit.I18n.plural("cs", c); return "one".equals(f) ? w[0] : "few".equals(f) ? w[1] : w[2]; };
+  java.util.function.Function<Long, String> num = v -> com.github.skeliit.I18n.number("cs", v);
   // píseň, ke které patří ten nejnovější (na její stránce v adminu jsou texty)
   int lyricHelpSong = 0;
   if (nLyricHelp > 0) {
     try { java.util.List<com.github.skeliit.model.LyricHelp> lh = new com.github.skeliit.dao.LyricHelpDao().sent(0); if (!lh.isEmpty()) lyricHelpSong = lh.get(0).songId; }
     catch (java.sql.SQLException e) { application.log("Lyric help", e); }
   }
-  String noTextText = nNoText == 1 ? "píseň nemá text" : nNoText < 5 ? "písně nemají text" : "písní nemá text";
-  // {link, icon, label, key}
-  String[][] tiles = {
-      // songs and clips are one thing (every song on YouTube has its clip); only a song with no clip, out just on
-      // Spotify, is told apart under the number
-      {"/admin/songs", "fa-music", "Písně", "songs"},
-      {"/admin/lyrics", "fa-align-left", "Songy s textem", "lyrics"},
-      {"/admin/comments", "fa-comments", "Komentáře", "comments"},
-      {"/admin_users.jsp", "fa-users", "Uživatelé", "users"},
-      {"/admin/newsletter", "fa-envelope-open-text", "Odběratelé", "subscribers"}
-  };
+
+  // jedno období pro celou nástěnku: dnes, 7 nebo 30 dní (porovnává se s předchozím stejně dlouhým)
+  String daysParam = request.getParameter("days");
+  int dashDays = "1".equals(daysParam) ? 1 : "30".equals(daysParam) ? 30 : 7;
+  String periodText = dashDays == 1 ? "dnes" : "za " + dashDays + " dní";
+  java.util.Map<String, com.github.skeliit.service.DashboardStats.Tile> tile = new java.util.HashMap<>();
+  com.github.skeliit.service.DashboardStats.Today td = null;
+  java.util.List<String[]> topSongs = new java.util.ArrayList<>(), sources = new java.util.ArrayList<>();
+  try {
+    for (com.github.skeliit.service.DashboardStats.Tile k : com.github.skeliit.service.DashboardStats.tiles(dashDays)) tile.put(k.key, k);
+    td = com.github.skeliit.service.DashboardStats.today();
+    topSongs = com.github.skeliit.service.VisitStats.topPlaysAll(dashDays, 5);
+    sources = com.github.skeliit.service.MarketingStats.visitsBy("source", dashDays);
+  } catch (java.sql.SQLException e) { application.log("Dashboard", e); }
+  long nPeople = tile.containsKey("people") ? tile.get("people").getTotal() : 0, nPlays = tile.containsKey("plays") ? tile.get("plays").getTotal() : 0;
+  long nOut = 0;
+  for (String k : new String[]{"spotify", "youtube", "apple"}) if (tile.containsKey(k)) { nOut += tile.get(k).getTotal(); }
+  long nNewComments = tile.containsKey("comments") ? tile.get("comments").getTotal() : 0, nNewUsers = tile.containsKey("users") ? tile.get("users").getTotal() : 0;
+  long sourcesTotal = 0; for (String[] r : sources) sourcesTotal += Long.parseLong(r[1]);
+  int nTodo = 0; for (int v : new int[]{nChatReports, nUserReports, nReports, nSiteReports, nLyricHelp, nClipsAlone, nNoText}) if (v > 0) nTodo++;
 %>
+<%-- Nástěnka odpovídá na čtyři otázky: co mám vyřídit, kolik lidí chodí a roste to, co poslouchají (a jdou pak na Spotify),
+     odkud přišli. Všechno ostatní patří do Statistik (/admin/stats). --%>
 <main class="admin-page">
   <%@ include file="/includes/admin-nav.jspf" %>
 
-<%
-  // období dlaždic nahoře: 7 nebo 30 dní (porovnává se s předchozím stejně dlouhým obdobím)
-  int dashDays = "30".equals(request.getParameter("days")) ? 30 : 7;
-  java.util.List<com.github.skeliit.service.DashboardStats.Tile> kpis = new java.util.ArrayList<>();
-  try { kpis = com.github.skeliit.service.DashboardStats.tiles(dashDays); } catch (java.sql.SQLException e) { application.log("Dashboard", e); }
-%>
-  <header class="admin-head">
-    <h2>Admin</h2>
-    <p class="admin-hello">Ahoj, <b><%= adminName %></b>.</p>
+  <header class="admin-head nd-head">
+    <h2>Ahoj, <%= adminName %></h2>
+    <a class="nd-btn main" href="/admin/track"><i class="fa-solid fa-plus" aria-hidden="true"></i> Přidat track</a>
+    <a class="nd-btn" href="/admin/newsletter"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Novinky e-mailem</a>
   </header>
 
-  <%-- DNES: hned na první pohled – kdo je tu teď, kolik lidí dnes a kdy chodí (po hodinách, včerejšek slabě vzadu) --%>
-<%
-  com.github.skeliit.service.DashboardStats.Today td = null;
-  try { td = com.github.skeliit.service.DashboardStats.today(); } catch (java.sql.SQLException e) { application.log("Dashboard today", e); }
-%>
-  <% if (td != null) { %>
-  <section class="today-board" aria-labelledby="today-h">
-    <div class="today-nums">
-      <h3 id="today-h"><i class="fa-solid fa-sun" aria-hidden="true"></i> Dnes</h3>
-      <p class="today-live"><i class="fa-solid fa-circle" aria-hidden="true"></i> <b><%= td.online %></b> právě na webu</p>
-      <p class="today-big"><b><%= td.people %></b> <span>lidí dnes</span></p>
-      <p class="today-vs"><%= td.getVersusYesterday() %></p>
-      <dl class="today-mini">
-        <div><dt>Stránek</dt><dd><%= td.pages %></dd></div>
-        <div><dt>Přehrání</dt><dd><%= td.plays %></dd></div>
-      </dl>
-    </div>
-    <figure class="today-chart">
-      <figcaption>Příchody po hodinách <span class="lg lg-today">dnes</span> <span class="lg lg-yest">včera</span></figcaption>
-      <div class="hours" role="img" aria-label="Příchody na web po hodinách, dnes a včera">
-        <% for (int i = 0; i < 24; i++) { %>
-        <div class="hour<%= i == td.hourNow ? " now" : i > td.hourNow ? " later" : "" %>" title="<%= i %>:00 – dnes <%= td.hours[i] %>, včera <%= td.hoursYesterday[i] %>">
-          <span class="bar-y" style="--h:<%= td.pct(td.hoursYesterday[i]) %>%"></span>
-          <span class="bar-t" style="--h:<%= td.pct(td.hours[i]) %>%"></span>
-          <% if (i % 6 == 0) { %><small><%= i %></small><% } %>
-        </div>
-        <% } %>
-      </div>
-    </figure>
-  </section>
-  <% } %>
-
-  <%-- přehled za období: číslo, malá křivka po dnech a změna proti předchozímu období --%>
-  <section class="kpi-board">
-    <div class="kpi-head">
-      <h3><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Za posledních <%= dashDays %> dní</h3>
-      <nav class="play-tabs play-period" aria-label="Období">
-        <a href="/admin.jsp?days=7"<%= dashDays == 7 ? " class=\"on\" aria-current=\"true\"" : "" %>>7 dní</a>
-        <a href="/admin.jsp?days=30"<%= dashDays == 30 ? " class=\"on\" aria-current=\"true\"" : "" %>>30 dní</a>
-      </nav>
-    </div>
-    <div class="kpi-grid">
-      <% for (com.github.skeliit.service.DashboardStats.Tile k : kpis) { %>
-      <a class="kpi kpi-<%= k.getTrend() %>" href="/admin/stats">
-        <span class="kpi-label"><i class="<%= k.icon.startsWith("fa-brands") ? k.icon : "fa-solid " + k.icon %>" aria-hidden="true"></i> <%= k.label %></span>
-        <b class="kpi-value"><%= String.format(java.util.Locale.forLanguageTag("cs"), "%,d", k.getTotal()).replace(',', ' ') %></b>
-        <span class="kpi-trend"><%= k.getTrendText() %></span>
-        <%= k.getSpark() %>
-        <% if (!k.hint.isEmpty()) { %><small class="kpi-hint"><%= k.hint %></small><% } %>
-      </a>
-      <% } %>
-    </div>
-  </section>
-
-
-  <%-- what is waiting for the admin (the same list Kevin reads out) --%>
-  <section class="admin-card admin-todo" id="todo">
-    <h3><i class="fa-solid fa-list-check" aria-hidden="true"></i> Co čeká</h3>
-    <% if (nUserReports + nChatReports + nReports + nClipsAlone + nNoText + nSiteReports + nLyricHelp == 0) { %>
+  <%-- 1. CO ČEKÁ (stejný seznam čte Kevin) --%>
+  <section class="admin-card nd-todo" id="todo">
+    <h3><i class="fa-solid fa-list-check" aria-hidden="true"></i> Co čeká <% if (nTodo > 0) { %><span class="nd-count"><%= nTodo %></span><% } %></h3>
+    <% if (nTodo == 0) { %>
       <p class="admin-done"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Všechno hotovo. Můžeš jít nahrávat.</p>
     <% } else { %>
-    <ul>
-      <% if (nChatReports > 0) { %><li class="urgent"><a href="/admin_users.jsp#chat-reports"><i class="fa-solid fa-comments"></i> <span><b><%= nChatReports %></b> nahlášených zpráv</span></a></li><% } %>
-      <% if (nUserReports > 0) { %><li class="urgent"><a href="/admin_users.jsp#reports"><i class="fa-solid fa-flag"></i> <span><b><%= nUserReports %></b> nahlášených profilů čeká na rozhodnutí</span></a></li><% } %>
-      <% if (nReports > 0) { %><li class="urgent"><a href="/admin/comments#reports"><i class="fa-solid fa-flag"></i> <span><b><%= nReports %></b> <%= reportsText %></span></a></li><% } %>
-      <% if (nSiteReports > 0) { %><li class="urgent"><a href="/admin/feedback#reports"><i class="fa-solid fa-triangle-exclamation"></i> <span><b><%= nSiteReports %></b> <%= siteReportsText %></span></a></li><% } %>
-      <% if (nLyricHelp > 0) { %><li><a href="/admin/song?id=<%= lyricHelpSong %>#lyric-help"><i class="fa-solid fa-pen-nib"></i> <span><b><%= nLyricHelp %></b> <%= lyricHelpText %><small>Přečti je u písně v kartě Hledáme pomoc s textem, opiš do textu a smaž.</small></span></a></li><% } %>
-      <% if (nClipsAlone > 0) { %><li><a href="/admin/lyrics"><i class="fa-solid fa-film"></i> <span><b><%= nClipsAlone %></b> <%= clipsText %><%= clipsTail %><small><%= clipsHint %></small></span></a><ul class="todo-items"><% for (String[] it : clipNames) { %><li><span><%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %></span><form method="post" action="/admin/todo"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="kind" value="clip"><input type="hidden" name="id" value="<%= com.github.skeliit.WebUtils.escapeHtml(it[0]) %>"><button type="submit" class="todo-ok" title="Hotovo – takhle je to správně, už neukazovat" aria-label="Hotovo: <%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %>"><i class="fa-solid fa-check" aria-hidden="true"></i></button></form></li><% } %></ul></li><% } %>
-      <% if (nNoText > 0) { %><li><a href="/admin/lyrics"><i class="fa-solid fa-align-left"></i> <span><b><%= nNoText %></b> <%= noTextText %><small>Když má píseň zůstat bez textu, odklikni ✓.</small></span></a><ul class="todo-items"><% for (String[] it : noTextNames) { %><li><span><%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %></span><form method="post" action="/admin/todo"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="kind" value="song"><input type="hidden" name="id" value="<%= com.github.skeliit.WebUtils.escapeHtml(it[0]) %>"><button type="submit" class="todo-ok" title="Hotovo – takhle je to správně, už neukazovat" aria-label="Hotovo: <%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %>"><i class="fa-solid fa-check" aria-hidden="true"></i></button></form></li><% } %></ul></li><% } %>
+    <ul class="nd-list">
+      <% if (nChatReports > 0) { %><li class="urgent"><span class="nd-ic"><i class="fa-solid fa-comments" aria-hidden="true"></i></span><div class="nd-t"><b><%= nChatReports %>&nbsp;<%= word.apply(new String[]{"nahlášená zpráva", "nahlášené zprávy", "nahlášených zpráv"}, (long) nChatReports) %></b><small>Někdo nahlásil zprávu v chatu.</small></div><a class="nd-btn main" href="/admin_users.jsp#chat-reports">Rozhodnout</a></li><% } %>
+      <% if (nUserReports > 0) { %><li class="urgent"><span class="nd-ic"><i class="fa-solid fa-flag" aria-hidden="true"></i></span><div class="nd-t"><b><%= nUserReports %>&nbsp;<%= word.apply(new String[]{"nahlášený profil", "nahlášené profily", "nahlášených profilů"}, (long) nUserReports) %></b><small>Někdo nahlásil profil uživatele.</small></div><a class="nd-btn main" href="/admin_users.jsp#reports">Rozhodnout</a></li><% } %>
+      <% if (nReports > 0) { %><li class="urgent"><span class="nd-ic"><i class="fa-solid fa-flag" aria-hidden="true"></i></span><div class="nd-t"><b><%= nReports %>&nbsp;<%= word.apply(new String[]{"nahlášený komentář", "nahlášené komentáře", "nahlášených komentářů"}, (long) nReports) %></b><small>Někdo ho označil jako nevhodný.</small></div><a class="nd-btn main" href="/admin/comments#reports">Rozhodnout</a></li><% } %>
+      <% if (nSiteReports > 0) { %><li class="urgent"><span class="nd-ic"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span><div class="nd-t"><b><%= nSiteReports %>&nbsp;<%= word.apply(new String[]{"nahlášený problém na webu", "nahlášené problémy na webu", "nahlášených problémů na webu"}, (long) nSiteReports) %></b><small>Poslali ho návštěvníci přes Kevina.</small></div><a class="nd-btn main" href="/admin/feedback#reports">Podívat se</a></li><% } %>
+      <% if (nLyricHelp > 0) { %><li><span class="nd-ic"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span><div class="nd-t"><b><%= nLyricHelp %>&nbsp;<%= word.apply(new String[]{"poslaný text k písni", "poslané texty k písním", "poslaných textů k písním"}, (long) nLyricHelp) %></b><small>Návštěvníci pomáhají s textem. Přečti, opiš do písně a smaž.</small></div><a class="nd-btn" href="/admin/song?id=<%= lyricHelpSong %>#lyric-help">Přečíst</a></li><% } %>
+      <% if (nClipsAlone > 0) { %><li><span class="nd-ic"><i class="fa-solid fa-film" aria-hidden="true"></i></span><div class="nd-t"><b><%= nClipsAlone %>&nbsp;<%= word.apply(new String[]{"video bez písně", "videa bez písně", "videí bez písně"}, (long) nClipsAlone) %></b><small>Na YouTube je, ale na webu nepatří k žádné písni. Přiřaď ho, nebo odklikni ✓.</small><details class="nd-which"><summary>Ukázat které</summary><ul class="todo-items"><% for (String[] it : clipNames) { %><li><span><%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %></span><form method="post" action="/admin/todo"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="kind" value="clip"><input type="hidden" name="id" value="<%= com.github.skeliit.WebUtils.escapeHtml(it[0]) %>"><button type="submit" class="todo-ok" title="Hotovo – takhle je to správně, už neukazovat" aria-label="Hotovo: <%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %>"><i class="fa-solid fa-check" aria-hidden="true"></i></button></form></li><% } %></ul></details></div><a class="nd-btn" href="/admin/lyrics">Přiřadit</a></li><% } %>
+      <% if (nNoText > 0) { %><li><span class="nd-ic"><i class="fa-solid fa-align-left" aria-hidden="true"></i></span><div class="nd-t"><b><%= nNoText %>&nbsp;<%= word.apply(new String[]{"píseň bez textu", "písně bez textu", "písní bez textu"}, (long) nNoText) %></b><small>Doplň text, nebo odklikni ✓, když má zůstat bez něj.</small><details class="nd-which"><summary>Ukázat které</summary><ul class="todo-items"><% for (String[] it : noTextNames) { %><li><span><%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %></span><form method="post" action="/admin/todo"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="kind" value="song"><input type="hidden" name="id" value="<%= com.github.skeliit.WebUtils.escapeHtml(it[0]) %>"><button type="submit" class="todo-ok" title="Hotovo – takhle je to správně, už neukazovat" aria-label="Hotovo: <%= com.github.skeliit.WebUtils.escapeHtml(it[1]) %>"><i class="fa-solid fa-check" aria-hidden="true"></i></button></form></li><% } %></ul></details></div><a class="nd-btn" href="/admin/lyrics">Doplnit</a></li><% } %>
     </ul>
     <% } %>
   </section>
 
-<%
-  // visits at a glance (the details and charts are on /admin/stats)
-  java.util.Map<String, Object> vs = new java.util.HashMap<>();
-  int chartDays = dashDays == 30 ? 30 : 14;
-  long[] visitDays = new long[chartDays];
-  try {
-    vs = com.github.skeliit.service.VisitStats.summary();
-    visitDays = com.github.skeliit.service.VisitStats.dailyVisits(chartDays);
-  } catch (java.sql.SQLException e) {
-    application.log("Visit stats", e);
-  }
-  long visitMax = 1;
-  for (long d : visitDays) visitMax = Math.max(visitMax, d);
-  // under the arrow: the other numbers and the top 5 of the last 7 days of each kind
-  String[][] moreTiles = {
-      {"yesterday", "fa-clock-rotate-left", "Lidí včera"},
-      {"days30", "fa-calendar", "Návštěv za 30 dní"},
-      {"allVisits", "fa-infinity", "Návštěv celkem"},
-      {"pagesAll", "fa-layer-group", "Stránek celkem"}
-  };
-  String[][] topKinds = {{"lyric", "fa-align-left", "Texty"}, {"karaoke", "fa-microphone", "Karaoke"}, {"clip", "fa-play", "Videa"}};
-  java.util.Map<String, java.util.List<String[]>> tops = new java.util.LinkedHashMap<>();
-  for (String[] k : topKinds) {
-    try {
-      tops.put(k[0], com.github.skeliit.service.VisitStats.topPlays(k[0], 7, 5));
-    } catch (java.sql.SQLException e) {
-      application.log("Play stats", e);
-      tops.put(k[0], new java.util.ArrayList<>());
-    }
-  }
-%>
-  <section class="admin-card admin-glance">
-    <div class="admin-glance-head">
-      <h3><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Lidé po dnech</h3>
-      <a href="/admin/stats">Všechny statistiky a grafy <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </div>
-    <div class="play-days admin-spark" role="img" aria-label="Lidé po dnech za posledních <%= chartDays %> dní">
-      <% for (int i = 0; i < visitDays.length; i++) { %><span class="play-day<%= visitDays[i] == 0 ? " zero" : "" %>" style="--h: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>%; --v: <%= Math.round(visitDays[i] * 100.0 / visitMax) %>" title="<%= java.time.LocalDate.now(java.time.ZoneId.of("Europe/Prague")).minusDays(visitDays.length - 1L - i).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. M.", java.util.Locale.forLanguageTag("cs"))) %> – lidí: <%= visitDays[i] %>"><b><%= visitDays[i] > 0 ? visitDays[i] : "" %></b></span><% } %>
-    </div>
-    <p class="text-dim admin-spark-note">Lidé po dnech, posledních <%= chartDays %> dní (dnes vpravo).</p>
-    <%-- the round arrow under the chart: the rest of the numbers, without leaving the dashboard --%>
-    <details class="stats-more">
-      <summary><span>Další statistiky</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-      <div class="admin-stats admin-visits">
-        <% for (String[] tile : moreTiles) { %>
-        <div class="admin-stat">
-          <i class="fa-solid <%= tile[1] %>" aria-hidden="true"></i>
-          <b><%= vs.getOrDefault(tile[0], 0) %></b>
-          <span><%= tile[2] %></span>
-        </div>
+  <%-- 2. LIDÉ NA WEBU: čtyři čísla a jeden graf --%>
+  <section class="admin-card nd-people">
+    <div class="nd-bar">
+      <h3><i class="fa-solid fa-users" aria-hidden="true"></i> Lidé na webu</h3>
+      <nav class="play-tabs play-period" aria-label="Období pro celou nástěnku">
+        <% for (String[] p : new String[][]{{"1", "Dnes"}, {"7", "7 dní"}, {"30", "30 dní"}}) { boolean on = p[0].equals(String.valueOf(dashDays)); %>
+        <a href="/admin.jsp?days=<%= p[0] %>"<%= on ? " class=\"on\" aria-current=\"true\"" : "" %>><%= p[1] %></a>
         <% } %>
+      </nav>
+    </div>
+    <div class="nd-nums">
+      <div class="nd-num"><span><i class="nd-live" aria-hidden="true"></i>Právě teď</span><b><%= td == null ? "–" : num.apply((long) td.online) %></b></div>
+      <div class="nd-num"><span>Lidí <%= periodText %></span><b><%= num.apply(nPeople) %></b>
+        <% if (dashDays == 1) { if (td != null) { %><small><%= td.getVersusYesterday() %></small><% } } else if (tile.containsKey("people")) { %><small class="st-<%= tile.get("people").getTrend() %>"><%= tile.get("people").getTrendText() %></small><% } %></div>
+      <div class="nd-num"><span>Přehrání <%= periodText %></span><b><%= num.apply(nPlays) %></b>
+        <% if (dashDays == 1) { %><small>včera celkem <%= tile.containsKey("plays") ? num.apply(tile.get("plays").getPrevious()) : "–" %></small><% } else if (tile.containsKey("plays")) { %><small class="st-<%= tile.get("plays").getTrend() %>"><%= tile.get("plays").getTrendText() %></small><% } %></div>
+      <div class="nd-num"><span>Šli poslouchat ven</span><b><%= num.apply(nOut) %></b>
+        <small class="st-svc"><% for (String[] s : new String[][]{{"spotify", "Spotify"}, {"youtube", "YouTube"}, {"apple", "Apple"}}) { %><span style="--c:<%= com.github.skeliit.service.StatsCharts.brand(s[0]) %>"><i aria-hidden="true"></i><%= s[1] %> <strong><%= tile.containsKey(s[0]) ? num.apply(tile.get(s[0]).getTotal()) : "0" %></strong></span> <% } %></small></div>
+    </div>
+    <% if (dashDays == 1 && td != null) { %>
+    <p class="nd-leg">Příchody po hodinách <span class="lg lg-today">dnes</span> <span class="lg lg-yest">včera</span></p>
+    <div class="hours" role="img" aria-label="Příchody na web po hodinách, dnes a včera">
+      <% for (int i = 0; i < 24; i++) { %>
+      <div class="hour<%= i == td.hourNow ? " now" : i > td.hourNow ? " later" : "" %>" title="<%= i %>:00–<%= i %>:59&#10;Dnes: <%= i > td.hourNow ? "ještě nebylo" : String.valueOf(td.hours[i]) %>&#10;Včera: <%= td.hoursYesterday[i] %>">
+        <span class="bar-y" style="--h:<%= td.pct(td.hoursYesterday[i]) %>%"></span><span class="bar-t" style="--h:<%= td.pct(td.hours[i]) %>%"></span>
+        <% if (i % 6 == 0) { %><small><%= i %></small><% } %>
       </div>
-      <p class="admin-more-k">Nejvíc puštěné za posledních 7 dní</p>
-      <div class="admin-more-tops">
-        <% for (String[] k : topKinds) { java.util.List<String[]> rows = tops.get(k[0]); long max = rows.isEmpty() ? 1 : Math.max(1, Long.parseLong(rows.get(0)[1])); %>
-        <div class="admin-more-top">
-          <h4><i class="fa-solid <%= k[1] %>" aria-hidden="true"></i> <%= k[2] %></h4>
-          <% if (rows.isEmpty()) { %>
-          <p class="text-dim">Zatím nic.</p>
-          <% } else { %>
-          <ol class="play-top">
-            <% for (String[] row : rows) { long n = Long.parseLong(row[1]); long pct = Math.round(n * 100.0 / max); %>
-            <li style="--w: <%= pct %>%; --v: <%= pct %>"><span class="play-name"><%= com.github.skeliit.WebUtils.escapeHtml(row[0]) %></span><b><%= n %>×</b></li>
-            <% } %>
-          </ol>
-          <% } %>
-        </div>
-        <% } %>
-      </div>
-      <a class="admin-more-all" href="/admin/stats">Všechny statistiky a grafy <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </details>
+      <% } %>
+    </div>
+    <% } else if (tile.containsKey("people")) { %>
+    <p class="nd-leg">Lidé po dnech <span class="lg lg-today">teď</span> <span class="lg lg-prev">předtím</span></p>
+    <%= com.github.skeliit.service.StatsCharts.peopleLine(tile.get("people").series, dashDays) %>
+    <% } %>
   </section>
 
-  <%-- co na webu je (písně, texty, komentáře, lidé): menší řádek dole, každá dlaždice vede tam, kde se s tím pracuje --%>
-  <h3 class="admin-section-title"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Obsah webu</h3>
-  <div class="admin-stats admin-content-stats">
-    <% for (String[] tile : tiles) { int n = st.getOrDefault(tile[3], 0); boolean alert = "reports".equals(tile[3]) && n > 0; %>
-    <a class="admin-stat<%= alert ? " alert" : "" %>" href="<%= tile[0] %>">
-      <i class="fa-solid <%= tile[1] %>" aria-hidden="true"></i>
-      <b><%= n %></b>
-      <span><%= tile[2] %></span>
-      <% if ("songs".equals(tile[3]) && st.getOrDefault("spotifyOnly", 0) > 0) { %><small><%= st.get("spotifyOnly") %> jen na Spotify</small><% } %>
-    </a>
-    <% } %>
+  <div class="nd-two">
+    <%-- 3. CO POSLOUCHAJÍ --%>
+    <section class="admin-card nd-songs">
+      <h3><i class="fa-solid fa-music" aria-hidden="true"></i> Co poslouchají <small><%= periodText %></small></h3>
+      <% if (topSongs.isEmpty()) { %><p class="st-note">Za tohle období zatím nic.</p><% } else { long max = Math.max(1, Long.parseLong(topSongs.get(0)[1])); %>
+      <ol class="st-rank">
+        <% int ri = 0; for (String[] r : topSongs) { long v = Long.parseLong(r[1]); ri++; %><li style="--w:<%= Math.round(v * 100.0 / max) %>%"><span class="st-rk"><%= ri %></span><span class="st-rn"><%= com.github.skeliit.WebUtils.escapeHtml(r[0]) %></span><b><%= num.apply(v) %>×</b></li><% } %>
+      </ol>
+      <p class="st-note">Texty, videa a karaoke dohromady.</p>
+      <% } %>
+    </section>
+
+    <%-- 4. ODKUD PŘIŠLI --%>
+    <section class="admin-card nd-from">
+      <h3><i class="fa-solid fa-route" aria-hidden="true"></i> Odkud přišli <small><%= periodText %></small></h3>
+      <% if (sources.isEmpty()) { %><p class="st-note">Za tohle období zatím nic.</p><% } else { long max = Math.max(1, Long.parseLong(sources.get(0)[1])); %>
+      <ol class="st-bars">
+        <% for (String[] r : sources.subList(0, Math.min(5, sources.size()))) { long v = Long.parseLong(r[1]); String[] lb = com.github.skeliit.service.StatsCharts.source(r[0]); %>
+        <li style="--w:<%= Math.round(v * 100.0 / max) %>%;--c:<%= com.github.skeliit.service.StatsCharts.brand(r[0]) %>"><i class="<%= lb[1] %>" aria-hidden="true"></i><span><%= com.github.skeliit.WebUtils.escapeHtml(lb[0]) %></span><em aria-hidden="true"></em><b><%= num.apply(v) %></b><small><%= Math.round(v * 100.0 / Math.max(1, sourcesTotal)) %> %</small></li>
+        <% } %>
+      </ol>
+      <% } %>
+    </section>
   </div>
+
+  <p class="nd-foot">
+    <a href="/admin/comments"><i class="fa-solid fa-comments" aria-hidden="true"></i> Nové komentáře: <b><%= num.apply(nNewComments) %></b></a>
+    <a href="/admin_users.jsp"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Nové účty: <b><%= num.apply(nNewUsers) %></b></a>
+    <a href="/admin/stats?d=<%= dashDays %>">Všechny statistiky <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  </p>
 </main>
 
 <%@ include file="includes/footer.jsp" %>

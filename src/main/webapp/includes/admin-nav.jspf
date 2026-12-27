@@ -13,31 +13,36 @@
   }
   int anTodo = anCount.getOrDefault("clipsWithoutSong", 0) + anCount.getOrDefault("songsWithoutLyrics", 0);
   // {group} or {link, icon, label, the address prefix that marks it active, badge, "urgent" for a red badge}
-  String[][] anItems = {
-      {"Přehled"},
+  // nahoře šest nejčastějších stránek, zbytek pod „Další“
+  String[][] anMain = {
       {"/admin.jsp", "fa-gauge-high", "Nástěnka", "/admin.jsp", "", ""},
       {"/admin/stats", "fa-chart-column", "Statistiky", "/admin/stats", "", ""},
-      {"Hudba"},
       {"/admin/songs", "fa-music", "Písně", "/admin/song", anTodo > 0 ? String.valueOf(anTodo) : "", ""},
-      {"/admin/track", "fa-plus", "Přidat track", "/admin/track", "", ""},
       {"/admin/lyrics", "fa-align-left", "Texty", "/admin/lyrics", "", ""},
+      {"/admin/comments", "fa-comments", "Komentáře", "/admin/comments", anCount.getOrDefault("reports", 0) > 0 ? String.valueOf(anCount.get("reports")) : "", "urgent"},
+      {"/admin_users.jsp", "fa-users", "Uživatelé", "/admin_users", "", ""}
+  };
+  String[][] anMore = {
+      {"Hudba"},
+      {"/admin/track", "fa-plus", "Přidat track", "/admin/track", "", ""},
       {"/admin/karaoke", "fa-microphone-lines", "Karaoke", "/admin/karaoke", "", ""},
-      {"/admin/quotes", "fa-quote-left", "Citáty na úvodu", "/admin/quotes", "", ""},
-
       {"/admin/disco", "fa-image", "Obrázky písní", "/admin/disco", "", ""},
       {"/admin/notes", "fa-spray-can", "Poznámky u písní", "/admin/notes", "", ""},
+      {"/admin/quotes", "fa-quote-left", "Citáty na úvodu", "/admin/quotes", "", ""},
       {"Lidé"},
-      {"/admin/comments", "fa-comments", "Komentáře", "/admin/comments", anCount.getOrDefault("reports", 0) > 0 ? String.valueOf(anCount.get("reports")) : "", "urgent"},
       {"/admin/feedback", "fa-comment-dots", "Hodnocení webu", "/admin/feedback", anCount.getOrDefault("newFeedback", 0) > 0 ? String.valueOf(anCount.get("newFeedback")) : "", ""},
-      {"/admin_users.jsp", "fa-users", "Uživatelé", "/admin_users", "", ""},
-      {"Novinky"},
       {"/admin/newsletter", "fa-envelope-open-text", "Novinky e-mailem", "/admin/newsletter", "", ""},
       {"Systém"},
       {"/admin/system", "fa-arrows-rotate", "Synchronizace a export", "/admin/system", "", ""},
       {"/admin/history", "fa-clock-rotate-left", "Záznam změn a koš", "/admin/history", "", ""}
   };
   String anHere = "Nástěnka";
-  for (String[] it : anItems) if (it.length > 1 && anUri.startsWith(it[3])) anHere = it[2];
+  boolean anInMore = false, anMoreWaits = false;
+  for (String[] it : anMain) if (anUri.startsWith(it[3])) anHere = it[2];
+  for (String[] it : anMore) if (it.length > 1) {
+    if (anUri.startsWith(it[3])) { anHere = it[2]; anInMore = true; }
+    if (!it[4].isEmpty()) anMoreWaits = true;
+  }
 %>
 <nav class="admin-side" aria-label="Administrace">
   <button type="button" class="admin-side-toggle" aria-expanded="false" aria-controls="adminSideList">
@@ -45,11 +50,19 @@
   </button>
   <div class="admin-side-list" id="adminSideList">
     <span class="admin-side-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin</span>
-    <% for (String[] it : anItems) {
+    <% for (String[] it : anMain) {
          if (it.length == 1) { %><span class="admin-side-group"><%= it[0] %></span><% continue; }
          boolean on = anUri.startsWith(it[3]); %>
     <a href="<%= it[0] %>"<%= on ? " class=\"active\" aria-current=\"page\"" : "" %>><i class="fa-solid <%= it[1] %>" aria-hidden="true"></i><span><%= it[2] %></span><% if (!it[4].isEmpty()) { %><em class="admin-badge<%= "urgent".equals(it[5]) ? " urgent" : "" %>"><%= it[4] %></em><% } %></a>
     <% } %>
+    <details class="admin-side-more"<%= anInMore ? " open" : "" %>>
+      <summary>Další<% if (anMoreWaits) { %> <em class="nd-dot" title="Něco nového"></em><% } %> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+    <% for (String[] it : anMore) {
+         if (it.length == 1) { %><span class="admin-side-group"><%= it[0] %></span><% continue; }
+         boolean on = anUri.startsWith(it[3]); %>
+    <a href="<%= it[0] %>"<%= on ? " class=\"active\" aria-current=\"page\"" : "" %>><i class="fa-solid <%= it[1] %>" aria-hidden="true"></i><span><%= it[2] %></span><% if (!it[4].isEmpty()) { %><em class="admin-badge<%= "urgent".equals(it[5]) ? " urgent" : "" %>"><%= it[4] %></em><% } %></a>
+    <% } %>
+    </details>
   </div>
 </nav>
 <script>

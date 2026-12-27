@@ -45,21 +45,7 @@
   long outSum = 0;
   for (String k : new String[]{"spotify", "youtube", "apple"}) if (tile.containsKey(k)) outSum += tile.get(k).getTotal();
   // názvy a ikony
-  java.util.Map<String, String[]> mLabel = new java.util.HashMap<>();
-  mLabel.put("primo", new String[]{"Napřímo", "fa-solid fa-link"});
-  mLabel.put("instagram", new String[]{"Instagram", "fa-brands fa-instagram"});
-  mLabel.put("facebook", new String[]{"Facebook", "fa-brands fa-facebook"});
-  mLabel.put("youtube", new String[]{"YouTube", "fa-brands fa-youtube"});
-  mLabel.put("tiktok", new String[]{"TikTok", "fa-brands fa-tiktok"});
-  mLabel.put("spotify", new String[]{"Spotify", "fa-brands fa-spotify"});
-  mLabel.put("apple", new String[]{"Apple Music", "fa-brands fa-apple"});
-  mLabel.put("google", new String[]{"Google", "fa-brands fa-google"});
-  mLabel.put("seznam", new String[]{"Seznam", "fa-solid fa-magnifying-glass"});
-  mLabel.put("bing", new String[]{"Bing", "fa-solid fa-magnifying-glass"});
-  mLabel.put("duckduckgo", new String[]{"DuckDuckGo", "fa-solid fa-magnifying-glass"});
-  mLabel.put("x", new String[]{"X (Twitter)", "fa-solid fa-hashtag"});
-  mLabel.put("whatsapp", new String[]{"WhatsApp", "fa-brands fa-whatsapp"});
-  mLabel.put("discord", new String[]{"Discord", "fa-brands fa-discord"});
+  java.util.Map<String, String[]> mLabel = new java.util.HashMap<>(com.github.skeliit.service.StatsCharts.SOURCES);
   java.util.Map<String, String> mDevice = java.util.Map.of("mobil", "Mobil", "pc", "Počítač", "tablet", "Tablet");
   java.util.Map<String, String> mPage = java.util.Map.of("song", "stránka písně", "music", "Hudba", "home", "úvod", "lyrics", "Texty",
       "about", "O nás", "news", "Aktuality", "karaoke", "Karaoke", "other", "jinde");

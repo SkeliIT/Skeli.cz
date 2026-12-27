@@ -42,12 +42,28 @@ class SnimkyIT extends UiTestSupport {
             } catch (Exception e) { System.out.println("Snímky: data pro profil se nepovedla (" + e.getMessage() + "), fotím bez nich"); }
             login(u, PASSWORD);
         }
+        // stránky adminu (admin.jsp?days=7, admin/stats…): zkušební admin; na GitHubu i vymyšlené návštěvy, ať jsou grafy plné
+        if (pages.contains("admin")) {
+            String u = "snimkyadm" + uniq();
+            insertUser(u, "ADMIN");
+            if ("true".equals(System.getenv("GITHUB_ACTIONS"))) {
+                for (int d = 0; d < 60; d++) {
+                    int n = 30 + (59 - d) / 2 + (d * 7) % 13;
+                    update("REPLACE INTO site_stats_daily (day, pageviews, visitors) VALUES (CURDATE() - INTERVAL ? DAY, ?, ?)", d, n * 3, n);
+                    for (int h = 8; h < 23; h += 3) update("REPLACE INTO visit_origins (day, hour, source, device, lang, visits) VALUES (CURDATE() - INTERVAL ? DAY, ?, ?, 'mobil', 'cs', ?)",
+                            d, h, new String[]{"instagram", "primo", "youtube", "google", "facebook"}[(h - 8) / 3], 2 + (h * 5 + d) % 9);
+                    update("REPLACE INTO outbound_clicks (day, target, page_kind, clicks) VALUES (CURDATE() - INTERVAL ? DAY, ?, 'song', ?)", d, d % 3 == 0 ? "youtube" : "spotify", 3 + d % 5);
+                    update("REPLACE INTO play_daily (day, kind, item, plays) SELECT CURDATE() - INTERVAL ? DAY, 'lyric', uuid, 1 + (id * 7 + ?) % 9 FROM songs WHERE uuid IS NOT NULL", d, d);
+                }
+            }
+            login(u, PASSWORD);
+        }
         for (String raw : pages.split(",")) {
             String page = "/" + raw.trim().replaceAll("^/+", "");
             for (String theme : new String[]{"dark", "light"}) {
                 for (int w : new int[]{390, 1440}) {
                     ((ChromeDriver) driver).executeCdpCommand("Emulation.setDeviceMetricsOverride",
-                            Map.of("width", w, "height", w < 500 ? 844 : 900, "deviceScaleFactor", 1, "mobile", w < 500));
+                            Map.of("width", w, "height", page.contains("admin") ? (w < 500 ? 2300 : 1500) : w < 500 ? 844 : 900, "deviceScaleFactor", 1, "mobile", w < 500));
                     driver.get(BASE_URL + "/");
                     js.executeScript("localStorage.setItem('theme', arguments[0]); localStorage.setItem('cookieConsent','true');"
                             + " if (arguments[1]) sessionStorage.setItem('bgSlide', JSON.stringify({ step: +arguments[1], at: Date.now(), theme: arguments[0] }));",
