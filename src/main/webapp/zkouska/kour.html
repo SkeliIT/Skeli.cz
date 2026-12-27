@@ -14,7 +14,7 @@ if (v) {
   var names = { 1: 'teď na testu, lehký režim', 2: 'teď na testu, plná kvalita', 3: 'úplně jiné kreslení (bez WebGL)', 4: 'původní z www' };
   var out = '<h1>Který pruh je hladký?</h1>';
   for (var k in names) out += '<p><b>' + k + '</b> – ' + names[k] + '</p><iframe src="kour.html?v=' + k + '"></iframe>';
-  document.body.innerHTML = out + '<pre id="i"></pre>';
+  document.body.innerHTML = '<pre id="f">Měřím plynulost, 7 sekund nesahej na displej…</pre><div id="o"></div><pre id="i"></pre>';
   var L = [], ls = function (k) { try { return localStorage.getItem(k); } catch (e) { return 'x'; } };
   var gl = document.createElement('canvas').getContext('webgl');
   if (gl) {
@@ -26,5 +26,20 @@ if (v) {
     'lehký režim: fxLow=' + ls('fxLow') + ' fxAuto=' + ls('fxAuto') + ' fxSlow=' + ls('fxSlow'),
     'tmavý režim systému: ' + matchMedia('(prefers-color-scheme: dark)').matches, 'omezení pohybu: ' + matchMedia('(prefers-reduced-motion: reduce)').matches);
   document.getElementById('i').textContent = L.join('\n');
+  // plynulost: nejdřív prázdná stránka (co zvládne prohlížeč sám), pak se všemi pruhy; a rychlost samotného procesoru
+  function fps(ms, done) {
+    var n = 0, max = 0, t0 = performance.now(), last = t0;
+    requestAnimationFrame(function tick(now) {
+      n++; max = Math.max(max, now - last); last = now;
+      if (now - t0 < ms) requestAnimationFrame(tick); else done(Math.round(n * 1000 / (now - t0)) + ' snímků/s, nejdelší zásek ' + Math.round(max) + ' ms');
+    });
+  }
+  setTimeout(function () { fps(2000, function (a) {
+    var t = performance.now(), x = 0; for (var i = 0; i < 2e7; i++) x += Math.sqrt(i); var cpu = Math.round(performance.now() - t);
+    document.getElementById('o').innerHTML = out;
+    setTimeout(function () { fps(3000, function (b) {
+      document.getElementById('f').textContent = 'prázdná stránka: ' + a + '\nse 4 pruhy: ' + b + '\nprocesor: ' + cpu + ' ms (míň = rychlejší)' + (x ? '' : ' ');
+    }); }, 1500);
+  }); }, 500);
 }
 </script></body></html>
