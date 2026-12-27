@@ -574,6 +574,9 @@ img.user-avatar { object-fit: cover; background: var(--panel-strong); }
   transition: opacity 2.4s ease-out, filter 2.8s ease-out, transform 2.8s ease-out; }
 .sq-sign.on { opacity: 1; filter: blur(0) drop-shadow(0 0 6px var(--accent)); transform: none; }
 .sq-lamps { position: relative; display: flex; gap: 7px; }
+/* dokud na ně nedojde řada, jsou nápis, smajlíci i WELCOME úplně skryté (nejen průhledné): první ťuknutí u harfy zapne
+   celou arénu kvůli strunám a prohlížeč přitom nápis na okamžik problikl */
+.sq-sign:not(.on), .sq-lamp:not(.on), .sq-unlock:not(.on) { visibility: hidden; }
 /* struna nad smajlíkem: při brnknutí harfy se objeví, rozechvěje a zmizí (js/squad-egg.js twang) – nepřekážejí si */
 /* struna u smajlíka: větší část pod ním, nad něj vyčuhuje jen kousek; oba konce do ztracena, spodní dlouhý,
    ale průhledný dávno před čárou se smajlíkem. Objeví se ~150 ms před brnknutím, s tónem se rozechvěje a zmizí. */

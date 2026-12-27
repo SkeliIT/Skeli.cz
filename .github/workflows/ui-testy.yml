@@ -47,6 +47,8 @@ jobs:
       DB_USER: skeli
       DB_PASS: skeli
       HTTPS_ONLY: 'false'
+      # jen tady (prázdná databáze na jeden běh): zkušební admin nemá dvoufázové ověření. Test i www ho vyžadují dál.
+      ADMIN_2FA_REQUIRED: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
