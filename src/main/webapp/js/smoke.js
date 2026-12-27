@@ -10,13 +10,29 @@
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function low() { return document.documentElement.classList.contains('low-fx'); }
 
+  // Náhoda pro kouř je předem připravená tabulka (textura 256 × 256), ne obvyklé fract(sin(x) * 43758): to na některých
+  // telefonech (Galaxy A17, čip Mali) vyšlo v sousedních políčkách pokaždé jinak a zlatý lem se trhal a skákal.
+  // Jeden bod tabulky nese všechny čtyři rohy políčka, takže se čte jen jednou – je to i rychlejší.
+  var N = 256, noise = null;
+  function noiseData() {
+    if (noise) return noise;
+    var v = new Uint8Array(N * N), s = 20261227;
+    for (var i = 0; i < v.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; v[i] = s >>> 24; }
+    noise = new Uint8Array(N * N * 4);
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var o = (y * N + x) * 4, x1 = (x + 1) % N, y1 = (y + 1) % N;
+      noise[o] = v[y * N + x]; noise[o + 1] = v[y * N + x1]; noise[o + 2] = v[y1 * N + x]; noise[o + 3] = v[y1 * N + x1];
+    }
+    return noise;
+  }
+
   var VS = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }';
   var FS = [
     'precision highp float;',
     'uniform vec2 res, mp; uniform float t, seed, base, ms; uniform vec3 acc, acc2, bg;',
-    'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)) + seed) * 43758.5453); }',
-    'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);',
-    '  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }',
+    'uniform sampler2D tab;',
+    'float n(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f);',
+    '  vec4 c = texture2D(tab, (i + .5 + floor(seed * 17.)) / 256.); return mix(mix(c.r, c.g, f.x), mix(c.b, c.a, f.x), f.y); }',
     'float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return v; }',
     'void main(){',
     '  vec2 fc = gl_FragCoord.xy; vec2 uv = vec2(fc.x / res.x, fc.y / base); float x = fc.x / base;',
@@ -63,6 +79,9 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseData());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     var U = {}; ['res', 'mp', 't', 'seed', 'base', 'ms', 'acc', 'acc2', 'bg'].forEach(function (k) { U[k] = gl.getUniformLocation(pr, k); });
     var flip = cv.parentNode.classList.contains('t'), t0 = performance.now(), seen = false, raf = 0, ms = 0, skip = 0, fr = 0, cs = null;
     new IntersectionObserver(function (en) {
