@@ -230,42 +230,48 @@ body.light .report-actions .btn-dismiss { background: transparent; color: var(--
   line-height: 1.45;
 }
 
-/* the admin's side menu (includes/admin-nav.jspf): on a phone one button that opens the list,
-   from 1025 px a column on the left that stays in view while the page scrolls */
-.admin-side { margin: 0 0 20px; }
-.admin-side-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  color: var(--text); font: inherit; font-size: var(--fs-card); cursor: pointer; box-shadow: var(--shadow); }
-.admin-side-toggle b { color: var(--accent); font-weight: 400; }
-.admin-side-toggle .fa-chevron-down { margin-left: auto; transition: transform .2s; }
-.admin-side.open .admin-side-toggle .fa-chevron-down { transform: rotate(180deg); }
-.admin-side-list { display: none; margin-top: 8px; padding: 10px; border-radius: var(--radius); border: 1px solid var(--panel-border);
-  background: var(--panel-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow); }
-.admin-side.open .admin-side-list { display: grid; gap: 2px; }
-.admin-side-title { display: none; }
-.admin-side-group { margin: 12px 12px 4px; font-size: var(--fs-small); letter-spacing: .16em; text-transform: uppercase; color: var(--text-dim); }
-.admin-side-title + .admin-side-group { margin-top: 4px; }
-.admin-side-list a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 10px;
-  color: var(--text-dim); font-size: var(--fs-card); text-decoration: none; transition: background .2s, color .2s; }
-.admin-side-list a i { width: 18px; text-align: center; color: var(--accent); }
-.admin-side-list a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
-.admin-side-list a.active { background: var(--accent); color: var(--accent-ink); }
-.admin-side-list a.active i { color: inherit; }
+/* menu adminu (includes/admin-nav.jspf): telefon a tablet = lišta dole + stránky oddílu nahoře, PC = sloupec vlevo */
+.admin-side { position: fixed; z-index: 28; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0;
+  padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--panel-border); background: var(--bg); }
+.admin-side > a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border-radius: 12px;
+  color: var(--text-dim); font: 400 var(--fs-small)/1.1 var(--font-text); text-align: center; text-decoration: none; }
+.admin-side > a i { font-size: 1.1rem; }
+.admin-side > a.active { background: var(--accent-soft); color: var(--accent); }
+.admin-side > a .admin-badge { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; padding: 1px 5px; border: 0; background: var(--accent); color: var(--accent-ink); }
+.admin-side > a .admin-badge.urgent { background: #e5383b; color: #fff; }
+.admin-side-sub { display: none; }
+.admin-tabs { display: flex; gap: 8px; margin: 0 -16px 18px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-tabs a { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: 999px;
+  background: var(--panel); color: var(--text); font: 400 var(--fs-text)/1 var(--font-text); text-decoration: none; }
+.admin-tabs a.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+@media (max-width: 1024px) {
+  /* patička a tlačítko Zprávy zůstanou nad lištou */
+  body:has(.admin-side) { padding-bottom: calc(61px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.admin-side) .chat-dock { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}
+/* telefon na šířku: nízká lišta, ikona vedle slova */
+@media (max-width: 1024px) and (max-height: 500px) { .admin-side > a { flex-direction: row; min-height: 40px; } .admin-side > a .admin-badge { position: static; } }
 .admin-badge { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
   font-style: normal; font-size: var(--fs-small); text-align: center; }
 .admin-badge.urgent { background: #e5383b; color: #fff; }
-.admin-side-list a.active .admin-badge { background: rgba(0, 0, 0, .2); color: inherit; }
+.admin-side > a.active .admin-badge { background: rgba(0, 0, 0, .2); color: inherit; }
 @media (min-width: 1025px) {
   main.admin-page { display: grid; grid-template-columns: 236px minmax(0, 1fr); column-gap: 28px; align-items: start; max-width: 1480px; }
   main.admin-page > * { grid-column: 2; min-width: 0; }
-  main.admin-page > .admin-side { grid-column: 1; grid-row: 1 / span 80; position: sticky; top: calc(var(--header-h) + 16px); margin: 0;
+  main.admin-page > .admin-side { grid-column: 1; grid-row: 1 / span 80; position: sticky; z-index: auto; inset: auto; top: calc(var(--header-h) + 16px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
+    padding: 8px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--panel-strong);
     max-height: calc(100vh - var(--header-h) - 32px); overflow-y: auto; scrollbar-width: thin; }
-  .admin-side-toggle { display: none; }
-  .admin-side-list { display: grid; gap: 1px; margin: 0; padding: 8px; }
-  /* compact enough that the whole menu fits a laptop screen (mouse, not fingers) */
-  .admin-side-list a { min-height: 34px; }
-  .admin-side-group { margin: 8px 12px 2px; }
-  .admin-side-title { display: flex; align-items: center; gap: 8px; padding: 4px 12px 6px; color: var(--accent); font-size: var(--fs-card); letter-spacing: .12em; }
+  .admin-side > a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 0 12px; font: 400 var(--fs-body)/1 var(--font-body); text-align: left; }
+  .admin-side > a i { width: 20px; text-align: center; color: var(--accent); }
+  .admin-side > a:hover, .admin-side-sub a:hover { background: var(--accent-soft); color: var(--text); text-decoration: none; }
+  .admin-side > a.active { background: var(--accent); color: var(--accent-ink); } .admin-side > a.active i { color: inherit; }
+  .admin-side > a .admin-badge { position: static; margin-left: auto; min-width: 22px; padding: 2px 7px; }
+  .admin-side-sub { display: grid; margin: 2px 0 6px 21px; padding-left: 8px; border-left: 1px solid var(--panel-border); }
+  .admin-side-sub a { display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; color: var(--text-dim); font: 400 var(--fs-text)/1.1 var(--font-text); text-decoration: none; }
+  .admin-side-sub a.active { color: var(--accent); }
+  .admin-tabs { display: none; }
 }
 
 /* dashboard: visits at a glance, quick actions, the manual song form folded away */
@@ -320,6 +326,7 @@ body.light .report-actions .btn-dismiss { background: transparent; color: var(--
 /* which ones and what to do, under the line */
 .admin-todo li small { display: block; margin-top: 3px; color: var(--text-dim); font-size: var(--fs-small); }
 .admin-done { margin: 0; color: #4fdc8c; }
+body.light .admin-done { color: #1e7a45; }
 /* each clip / song under its to-do line, with a tick: "fine as it is", it stops showing */
 .admin-todo .todo-items { margin: 4px 0 2px 40px; gap: 4px; }
 .admin-todo .todo-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 4px 3px 12px; border-radius: 10px; background: var(--field); }
@@ -1004,13 +1011,6 @@ body.light .nd-num small.st-up { color: #1e7a45; } body.light .nd-num small.st-d
 .nd-foot { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; font: 400 var(--fs-text) var(--font-text); }
 .nd-foot a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text); } .nd-foot i { color: var(--accent); }
 .nd-foot a:last-child { margin-left: auto; color: var(--accent); }
-/* menu adminu: méně používané stránky pod „Další“ */
-.admin-side-more summary { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 6px; padding: 0 12px; border-top: 1px solid var(--panel-border); color: var(--text-dim); font-size: var(--fs-card); cursor: pointer; list-style: none; }
-.admin-side-more summary::-webkit-details-marker { display: none; }
-.admin-side-more summary:hover { color: var(--text); }
-.admin-side-more summary .fa-chevron-down { margin-left: auto; transition: rotate .2s; } .admin-side-more[open] summary .fa-chevron-down { rotate: 180deg; }
-.admin-side-more .admin-side-group { display: block; }
-.nd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 @media (max-width: 900px) { .nd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .nd-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .admin-page .admin-card.nd-todo, .admin-page .admin-card.nd-people, .admin-page .nd-two .admin-card { padding: 16px 14px; }

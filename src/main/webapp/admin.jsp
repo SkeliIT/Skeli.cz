@@ -61,7 +61,7 @@
 
   <header class="admin-head nd-head">
     <h2>Ahoj, <%= adminName %></h2>
-    <a class="nd-btn main" href="/admin/track"><i class="fa-solid fa-plus" aria-hidden="true"></i> Přidat track</a>
+    <a class="nd-btn main" href="/admin/track"><i class="fa-solid fa-plus" aria-hidden="true"></i> Přidat píseň</a>
     <a class="nd-btn" href="/admin/newsletter"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i> Novinky e-mailem</a>
   </header>
 

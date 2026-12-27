@@ -1,82 +1,69 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- The admin's side menu on every admin page, in groups, with numbers where something waits.
-     On a PC it stands on the left (css/admin.css: main.admin-page becomes two columns); on a phone it folds
-     into one button "Admin: <this page>" that opens the list. --%>
+<%-- Menu adminu na každé stránce: šest oddílů (Skeli schválil 28. 12.). Na PC sloupec vlevo, stránky otevřeného oddílu
+     jsou odsazené pod ním. Na telefonu a tabletu lišta dole u palce a stránky oddílu jako řádek tlačítek nahoře.
+     Nová stránka adminu = nový řádek v anPages. --%>
 <%
   String anUri = (String) request.getAttribute("jakarta.servlet.forward.request_uri");
   if (anUri == null) anUri = request.getRequestURI();
   java.util.Map<String, Integer> anCount = new java.util.HashMap<>();
+  int anUserReports = 0, anChatReports = 0;
   try {
     anCount = new com.github.skeliit.dao.AdminDao().stats();
+    anUserReports = new com.github.skeliit.dao.ModerationDao().openReportCount();
+    anChatReports = new com.github.skeliit.dao.ChatDao().openReportCount();
   } catch (java.sql.SQLException e) {
     application.log("Admin nav", e);
   }
-  int anTodo = anCount.getOrDefault("clipsWithoutSong", 0) + anCount.getOrDefault("songsWithoutLyrics", 0);
-  // {group} or {link, icon, label, the address prefix that marks it active, badge, "urgent" for a red badge}
-  // nahoře šest nejčastějších stránek, zbytek pod „Další“
-  String[][] anMain = {
-      {"/admin.jsp", "fa-gauge-high", "Nástěnka", "/admin.jsp", "", ""},
-      {"/admin/stats", "fa-chart-column", "Statistiky", "/admin/stats", "", ""},
-      {"/admin/songs", "fa-music", "Písně", "/admin/song", anTodo > 0 ? String.valueOf(anTodo) : "", ""},
-      {"/admin/lyrics", "fa-align-left", "Texty", "/admin/lyrics", "", ""},
-      {"/admin/comments", "fa-comments", "Komentáře", "/admin/comments", anCount.getOrDefault("reports", 0) > 0 ? String.valueOf(anCount.get("reports")) : "", "urgent"},
-      {"/admin_users.jsp", "fa-users", "Uživatelé", "/admin_users", "", ""}
+  // kolik druhů úkolů čeká: stejné číslo jako u „Co čeká“ na nástěnce; červené, když někdo něco nahlásil
+  int anWait = 0;
+  for (String k : new String[]{"reports", "siteReports", "lyricHelp", "clipsWithoutSong", "songsWithoutLyrics"}) if (anCount.getOrDefault(k, 0) > 0) anWait++;
+  if (anUserReports > 0) anWait++;
+  if (anChatReports > 0) anWait++;
+  boolean anUrgent = anCount.getOrDefault("reports", 0) + anCount.getOrDefault("siteReports", 0) + anUserReports + anChatReports > 0;
+  // {oddíl, odkaz, ikona, popisek}
+  String[][] anSections = {
+      {"home", "/admin.jsp", "fa-gauge-high", "Nástěnka"},
+      {"music", "/admin/songs", "fa-music", "Hudba"},
+      {"todo", "/admin.jsp#todo", "fa-list-check", "K vyřízení"},
+      {"people", "/admin_users.jsp", "fa-users", "Komunita"},
+      {"stats", "/admin/stats", "fa-chart-column", "Statistiky"},
+      {"run", "/admin/system", "fa-sliders", "Provoz"}
   };
-  String[][] anMore = {
-      {"Hudba"},
-      {"/admin/track", "fa-plus", "Přidat track", "/admin/track", "", ""},
-      {"/admin/karaoke", "fa-microphone-lines", "Karaoke", "/admin/karaoke", "", ""},
-      {"/admin/disco", "fa-image", "Obrázky písní", "/admin/disco", "", ""},
-      {"/admin/notes", "fa-spray-can", "Poznámky u písní", "/admin/notes", "", ""},
-      {"/admin/quotes", "fa-quote-left", "Citáty na úvodu", "/admin/quotes", "", ""},
-      {"Lidé"},
-      {"/admin/feedback", "fa-comment-dots", "Hodnocení webu", "/admin/feedback", anCount.getOrDefault("newFeedback", 0) > 0 ? String.valueOf(anCount.get("newFeedback")) : "", ""},
-      {"/admin/newsletter", "fa-envelope-open-text", "Novinky e-mailem", "/admin/newsletter", "", ""},
-      {"Systém"},
-      {"/admin/system", "fa-arrows-rotate", "Synchronizace a export", "/admin/system", "", ""},
-      {"/admin/history", "fa-clock-rotate-left", "Záznam změn a koš", "/admin/history", "", ""}
+  // {oddíl, odkaz, popisek, začátek adresy, podle kterého se pozná otevřená stránka, počet}
+  String[][] anPages = {
+      {"music", "/admin/songs", "Písně", "/admin/song", ""},
+      {"music", "/admin/lyrics", "Texty", "/admin/lyrics", ""},
+      {"music", "/admin/karaoke", "Karaoke", "/admin/karaoke", ""},
+      {"music", "/admin/disco", "Obrázky", "/admin/disco", ""},
+      {"music", "/admin/notes", "Poznámky", "/admin/notes", ""},
+      {"music", "/admin/quotes", "Citáty", "/admin/quotes", ""},
+      {"music", "/admin/track", "Přidat píseň", "/admin/track", ""},
+      {"people", "/admin_users.jsp", "Uživatelé", "/admin_users", ""},
+      {"people", "/admin/comments", "Komentáře", "/admin/comments", ""},
+      {"people", "/admin/feedback", "Hodnocení webu", "/admin/feedback", anCount.getOrDefault("newFeedback", 0) > 0 ? String.valueOf(anCount.get("newFeedback")) : ""},
+      {"people", "/admin/newsletter", "Novinky e-mailem", "/admin/newsletter", ""},
+      {"run", "/admin/system", "Synchronizace a export", "/admin/system", ""},
+      {"run", "/admin/history", "Záznam změn a koš", "/admin/history", ""}
   };
-  String anHere = "Nástěnka";
-  boolean anInMore = false, anMoreWaits = false;
-  for (String[] it : anMain) if (anUri.startsWith(it[3])) anHere = it[2];
-  for (String[] it : anMore) if (it.length > 1) {
-    if (anUri.startsWith(it[3])) { anHere = it[2]; anInMore = true; }
-    if (!it[4].isEmpty()) anMoreWaits = true;
+  String anHere = anUri.startsWith("/admin/stats") ? "stats" : "home";
+  for (String[] p : anPages) if (anUri.startsWith(p[3])) anHere = p[0];
+  // stránky otevřeného oddílu (PC je kreslí pod oddílem, telefon nahoře)
+  StringBuilder anSub = new StringBuilder();
+  for (String[] p : anPages) {
+    if (!p[0].equals(anHere)) continue;
+    anSub.append("<a href=\"").append(p[1]).append("\"").append(anUri.startsWith(p[3]) ? " class=\"active\" aria-current=\"page\"" : "").append(">").append(p[2]);
+    if (!p[4].isEmpty()) anSub.append(" <em class=\"admin-badge\">").append(p[4]).append("</em>");
+    anSub.append("</a>");
   }
 %>
 <nav class="admin-side" aria-label="Administrace">
-  <button type="button" class="admin-side-toggle" aria-expanded="false" aria-controls="adminSideList">
-    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin: <b><%= anHere %></b> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-  </button>
-  <div class="admin-side-list" id="adminSideList">
-    <span class="admin-side-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin</span>
-    <% for (String[] it : anMain) {
-         if (it.length == 1) { %><span class="admin-side-group"><%= it[0] %></span><% continue; }
-         boolean on = anUri.startsWith(it[3]); %>
-    <a href="<%= it[0] %>"<%= on ? " class=\"active\" aria-current=\"page\"" : "" %>><i class="fa-solid <%= it[1] %>" aria-hidden="true"></i><span><%= it[2] %></span><% if (!it[4].isEmpty()) { %><em class="admin-badge<%= "urgent".equals(it[5]) ? " urgent" : "" %>"><%= it[4] %></em><% } %></a>
-    <% } %>
-    <details class="admin-side-more"<%= anInMore ? " open" : "" %>>
-      <summary>Další<% if (anMoreWaits) { %> <em class="nd-dot" title="Něco nového"></em><% } %> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
-    <% for (String[] it : anMore) {
-         if (it.length == 1) { %><span class="admin-side-group"><%= it[0] %></span><% continue; }
-         boolean on = anUri.startsWith(it[3]); %>
-    <a href="<%= it[0] %>"<%= on ? " class=\"active\" aria-current=\"page\"" : "" %>><i class="fa-solid <%= it[1] %>" aria-hidden="true"></i><span><%= it[2] %></span><% if (!it[4].isEmpty()) { %><em class="admin-badge<%= "urgent".equals(it[5]) ? " urgent" : "" %>"><%= it[4] %></em><% } %></a>
-    <% } %>
-    </details>
-  </div>
+  <% for (String[] s : anSections) { boolean on = s[0].equals(anHere); %>
+  <a href="<%= s[1] %>"<%= on ? " class=\"active\"" + (anSub.length() == 0 ? " aria-current=\"page\"" : "") : "" %>><i class="fa-solid <%= s[2] %>" aria-hidden="true"></i><span><%= s[3] %></span><% if ("todo".equals(s[0]) && anWait > 0) { %><em class="admin-badge<%= anUrgent ? " urgent" : "" %>"><%= anWait %></em><% } %></a>
+  <% if (on && anSub.length() > 0) { %><div class="admin-side-sub"><%= anSub %></div><% } %>
+  <% } %>
 </nav>
+<% if (anSub.length() > 0) { %><nav class="admin-tabs" aria-label="Stránky oddílu"><%= anSub %></nav><% } %>
 <script>
   // grafy: čísla pod myší / prstem
   if (!window.__adminGraf) { var ag = document.createElement('script'); ag.src = '/js/admin-graf.js?v=<%= assetVersion %>'; document.head.appendChild(ag); }
-  // the phone's fold-out menu (one listener for the whole site, also after PJAX)
-  if (!window.__adminSide) {
-    window.__adminSide = true;
-    document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.admin-side-toggle');
-      if (!b) return;
-      var open = b.getAttribute('aria-expanded') !== 'true';
-      b.setAttribute('aria-expanded', String(open));
-      b.parentNode.classList.toggle('open', open);
-    });
-  }
 </script>

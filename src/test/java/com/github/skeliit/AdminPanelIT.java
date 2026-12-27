@@ -40,6 +40,7 @@ public class AdminPanelIT extends UiTestSupport {
         assertTrue(driver.getCurrentUrl().endsWith("/admin.jsp"), "got: " + driver.getCurrentUrl());
         assertTrue(driver.findElement(By.cssSelector(".admin-head h2")).getText().toLowerCase().contains(adminName.toLowerCase()), "pozdrav se jménem");
         assertFalse(driver.findElements(By.cssSelector(".admin-side a.active[href='/admin.jsp']")).isEmpty(), "the side menu marks the dashboard");
+        assertEquals(6, driver.findElements(By.cssSelector(".admin-side > a")).size(), "menu má šest oddílů");
         assertFalse(driver.findElements(By.cssSelector("a[href='/admin/comments']")).isEmpty(), "the dashboard links to the comments");
     }
 
@@ -505,6 +506,7 @@ public class AdminPanelIT extends UiTestSupport {
             new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(10)).until(d ->
                     (Boolean) ((org.openqa.selenium.JavascriptExecutor) d).executeScript(
                             "var i = document.querySelector('.art-desk img'); return i.complete && i.naturalWidth > 0;"));
+            jsClick(driver.findElement(By.cssSelector("button[data-place=texty]")));   // editor řádku v Textech se otevírá tlačítkem
             WebElement row = driver.findElement(By.cssSelector(".art-desk .art-row"));
             ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'})", row);
             ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
