@@ -37,7 +37,7 @@ class LyricHelpIT extends UiTestSupport {
             logout();
             login(queryString("SELECT username FROM users WHERE id=?", admin), PASSWORD);
             driver.get(BASE_URL + "/admin.jsp");
-            assertTrue(bodyText().contains("hledáme pomoc"), "on the to-do list");
+            assertTrue(!driver.findElements(By.cssSelector("#todo a[href$='#lyric-help']")).isEmpty(), "on the to-do list");
             driver.get(BASE_URL + "/admin/song?id=" + songId);
             WebElement del = driver.findElement(By.xpath("//article[contains(@class,'help-sent')][.//pre[text()='" + text + "']]//button"));
             ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("window.confirm = function () { return true; }");

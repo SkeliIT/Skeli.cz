@@ -49,7 +49,7 @@ class SnimkyIT extends UiTestSupport {
             if ("true".equals(System.getenv("GITHUB_ACTIONS"))) {
                 update("INSERT INTO videos (youtube_id, title, published_at) VALUES ('snimky00001', 'Zkušební video bez písně OFFICIAL VIDEO', NOW()) ON DUPLICATE KEY UPDATE title = title");
                 update("INSERT IGNORE INTO song_notes (song_id, text_cs, show_song, show_music) SELECT id, 'Videoklip už brzy na YouTube', 1, 1 FROM songs ORDER BY id LIMIT 2");
-                update("UPDATE songs SET release_at = NOW() + INTERVAL 5 DAY, release_kind = 'clip' ORDER BY id LIMIT 1");   // záložka Premiéra u písně
+                update("UPDATE songs SET release_at = (UNIX_TIMESTAMP() + 5 * 86400) * 1000, release_kind = 'clip' ORDER BY id LIMIT 1");   // záložka Premiéra u písně
                 for (int d = 0; d < 60; d++) {
                     int n = 30 + (59 - d) / 2 + (d * 7) % 13;
                     update("REPLACE INTO site_stats_daily (day, pageviews, visitors) VALUES (CURDATE() - INTERVAL ? DAY, ?, ?)", d, n * 3, n);
@@ -61,6 +61,7 @@ class SnimkyIT extends UiTestSupport {
             }
             login(u, PASSWORD);
         }
+        try {
         for (String raw : pages.split(",")) {
             String page = "/" + raw.trim().replaceAll("^/+", "");
             for (String theme : new String[]{"dark", "light"}) {
@@ -79,6 +80,9 @@ class SnimkyIT extends UiTestSupport {
                     Files.write(out.resolve(name), Base64.getDecoder().decode((String) s.get("data")));
                 }
             }
+        }
+        } finally {   // vymyšlená premiéra by jinak pletla PremiereIT ve stejném běhu
+            if (pages.contains("admin") && "true".equals(System.getenv("GITHUB_ACTIONS"))) update("UPDATE songs SET release_at = NULL, release_kind = NULL ORDER BY id LIMIT 1");
         }
     }
 }

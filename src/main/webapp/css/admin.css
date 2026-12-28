@@ -963,14 +963,19 @@ a.am-tag { display: inline-flex; align-items: center; min-height: 32px; text-dec
   font: 400 var(--fs-text)/1 var(--font-body); cursor: pointer; }
 .song-tabs button:hover { background: none; color: var(--text); }
 .song-tabs button.on { border-bottom-color: var(--accent); color: var(--accent); }
+.song-tab-panel { scroll-margin-top: 170px; }   /* odkaz na záložku (#premiere): řádek záložek zůstane pod lištou vidět */
 .song-tab-panel[hidden] { display: none !important; }
 .song-list { max-width: 860px; }
 .song-list .am-act > i { width: 42px; color: var(--text-dim); text-align: center; }
 .admin-page .admin-card.song-card { max-width: 860px; margin: 0 0 20px; padding: 20px; }
 .admin-page .song-card h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
-.admin-page .am-form label small { margin-left: 6px; opacity: .8; font-size: var(--fs-small); }
+.admin-page .am-form label small { opacity: .8; font-size: var(--fs-small); }
 .song-two, .song-half { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .song-two { grid-template-columns: minmax(0, 1fr) 120px; } .song-half { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.song-top .am-tags { align-items: center; } .song-top .am-tag { display: inline-flex; align-items: center; min-height: 32px; }
+.admin-danger form { margin-top: 14px; }
+.song-card :is(label, .disco-src-tile, .img-place-tabs small, .text-dim, input[type="file"], output) { font-family: var(--font-text); font-size: var(--fs-text); }
+.song-card .disco-upload label { display: grid; gap: 8px; min-width: 0; max-width: 100%; color: var(--text-dim); }
 .song-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; color: var(--text-dim); font: 400 var(--fs-text)/1.5 var(--font-text); overflow-wrap: anywhere; }
 .song-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; }
 .song-line .admin-check { display: flex; align-items: center; gap: 10px; }
@@ -987,6 +992,7 @@ a.am-tag { display: inline-flex; align-items: center; min-height: 32px; text-dec
 .am-back a + a { margin-left: 16px; }
 @media (max-width: 600px) {
   .song-top { flex-wrap: wrap; } .song-top-pic { width: 68px; height: 68px; } .song-top-text { flex: 1 1 0; }
-  .song-top-act { flex-basis: 100%; } .song-top-act .nd-btn { flex: 1; padding: 0 10px; }
+  .song-top-act { flex-basis: 100%; } .song-top-act .nd-btn { flex: 1 1 0; padding: 0 6px; } .song-top-act .nd-btn i { display: none; }
+  .song-card .art-zoom { width: 100%; } .song-card .art-zoom input[type="range"] { flex: 1 1 0; width: 0; } .song-card .art-zoom output { min-width: 3.4em; }
   .song-tabs button { padding: 0 12px; }
 }

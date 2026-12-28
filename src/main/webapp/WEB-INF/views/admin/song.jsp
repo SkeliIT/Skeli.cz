@@ -317,7 +317,7 @@
         <input type="hidden" name="song_id" value="${song.id}">
         <input type="hidden" name="target" value="disco">
         <input type="hidden" name="redirect" value="/admin/song?id=${song.id}">
-        <label>Nahrát vlastní fotku (nebo snímek obrazovky z klipu): <input type="file" name="file" accept="image/*" required></label>
+        <label>Nebo nahraj vlastní fotku či snímek z videa <input type="file" name="file" accept="image/*" required></label>
         <button type="submit" class="nd-btn">Nahrát</button>
       </form>
     </section>
@@ -434,8 +434,7 @@
       <p class="am-note">Ukáže se, když někdo pošle odkaz na píseň (Facebook, WhatsApp), a u písně bez videa. Na šířku 16:9, nejvýš 20&nbsp;MB.</p>
       <div class="song-preview-toolbar">
         <label class="song-preview-upload">
-          <input id="song-preview-input" type="file" accept="image/jpeg,image/png,image/webp">
-          <span>Nahrát jiný soubor</span>
+          <input id="song-preview-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Vybrat obrázek pro sdílení">
         </label>
         <c:if test="${not empty song.previewImageUrl}">
           <form method="post" action="/admin/songs/preview" class="song-preview-form" id="song-preview-delete">
@@ -448,7 +447,7 @@
         </c:if>
       </div>
 
-      <p id="song-preview-empty" class="text-dim"<c:if test="${not empty song.previewImageUrl}"> hidden</c:if>>Zatím žádný náhled — vyber soubor.</p>
+      <p id="song-preview-empty" class="text-dim"<c:if test="${not empty song.previewImageUrl}"> hidden</c:if>>Zatím žádný, vyber soubor.</p>
 
       <div id="song-cropper-wrap" class="song-cropper-wrap"<c:if test="${empty song.previewImageUrl}"> hidden</c:if>>
         <c:choose>
