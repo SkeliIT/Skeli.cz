@@ -282,6 +282,17 @@ public class AdminPanelIT extends UiTestSupport {
             }
             String top = driver.findElement(By.cssSelector(".song-top")).getText();
             assertTrue(top.contains("chybí YouTube") && top.contains("bez textu"), top);
+            // rozepsaný název a uložení jiného formuláře: zeptá se, a po „Zrušit“ zůstane všechno na místě
+            JavascriptExecutor js = (JavascriptExecutor) driver;
+            js.executeScript("window.dotazy = 0; window.confirm = function () { window.dotazy++; return false; };"
+                    + "var n = document.querySelector('#zaklad input[name=name]'); n.value = 'rozepsané'; n.dispatchEvent(new Event('input', {bubbles: true}));"
+                    + "document.querySelector('.locale-panel[data-panel=cs] textarea[name=words]').form.requestSubmit();");
+            assertEquals(1L, js.executeScript("return window.dotazy;"));
+            assertEquals("rozepsané", driver.findElement(By.cssSelector("#zaklad input[name=name]")).getAttribute("value"));
+            assertFalse(((Boolean) js.executeScript("return getComputedStyle(document.querySelector('.site-footer')).display !== 'none';")), "admin je bez veřejné patičky");
+            js.executeScript("document.querySelector('#zaklad form').reset(); window.confirm = function () { return true; };");
+            driver.navigate().refresh();
+            try { driver.switchTo().alert().accept(); } catch (org.openqa.selenium.NoAlertPresentException e) { /* prohlížeč se nezeptal */ }
             driver.get(BASE_URL + "/admin/lyrics?song=" + songId + "&lang=en");
             assertTrue(driver.findElement(By.cssSelector(".locale-panel[data-panel=en]")).isDisplayed(), "otevře se angličtina");
             assertFalse(driver.findElement(By.cssSelector(".locale-panel[data-panel=cs]")).isDisplayed());

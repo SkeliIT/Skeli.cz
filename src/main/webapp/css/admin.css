@@ -565,7 +565,7 @@ body.is-admin::before {
     var(--bg);
 }
 body.is-admin .bg-slides,
-body.is-admin .site-footer,
+body.is-admin .site-footer { display: none !important; }
 body.is-admin main.admin-page { padding-bottom: 60px; }
 
 /* seznam Písní: legenda nad tabulkou, chybějící jazyk přeškrtnutý */

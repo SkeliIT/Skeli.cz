@@ -684,6 +684,24 @@
 })();
 </script>
 
+<script>
+// Rozepsané a neuložené: každý formulář se ukládá zvlášť, takže uložení jednoho (nebo odchod ze stránky) by zahodilo
+// změny v ostatních. Zeptáme se dřív, než se ztratí.
+(function () {
+  var page = document.querySelector('.admin-song-page'), dirty = [], leaving = false;
+  function mark(e) { var f = e.target.form; if (f && dirty.indexOf(f) < 0) dirty.push(f); }
+  page.addEventListener('input', mark);
+  page.addEventListener('change', mark);
+  // až po vlastním dotazu formuláře („Opravdu smazat?“): zrušené odeslání se nepočítá
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || !page.contains(e.target)) return;
+    var others = dirty.filter(function (f) { return f !== e.target; });
+    if (others.length && !confirm('Jinde na stránce máš neuložené změny a tímhle o ně přijdeš. Pokračovat?')) { e.preventDefault(); return; }
+    leaving = true;
+  });
+  addEventListener('beforeunload', function (e) { if (dirty.length && !leaving) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
 <link href="/vendor/cropper/cropper.min.css" rel="stylesheet">
 <script src="/vendor/cropper/cropper.min.js"></script>
 <script>
