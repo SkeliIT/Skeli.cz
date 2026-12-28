@@ -51,7 +51,13 @@ public class AdminSongDetailServlet extends HttpServlet {
             }
             String uuidParam = req.getParameter("uuid");
             if (uuidParam == null || uuidParam.isBlank()) {
-                resp.sendRedirect(req.getContextPath() + "/admin/song?uuid=" + song.uuid);
+                // jazyk textu a hláška o uložení se nesmí cestou ztratit (dřív se vždy otevřela čeština)
+                StringBuilder to = new StringBuilder(req.getContextPath() + "/admin/song?uuid=" + song.uuid);
+                for (String p : new String[]{"msg", "tab"}) {
+                    String v = req.getParameter(p);
+                    if (v != null && v.matches("[a-z_]{1,40}")) to.append('&').append(p).append('=').append(v);
+                }
+                resp.sendRedirect(to.toString());
                 return;
             }
             req.setAttribute("song", song);

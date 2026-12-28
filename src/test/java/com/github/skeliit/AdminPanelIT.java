@@ -265,6 +265,32 @@ public class AdminPanelIT extends UiTestSupport {
     }
 
     @Test
+    @DisplayName("Úprava písně: šest záložek, vždy vidět jen jedna; odkaz na jazyk textu otevře ten jazyk; nahoře co chybí")
+    void songTabs() throws Exception {
+        String name = "IT Tabs " + uniq();
+        update("INSERT INTO songs (name, uuid) VALUES (?, UUID())", name);
+        int songId = queryInt("SELECT id FROM songs WHERE name=?", name);
+        try {
+            driver.get(BASE_URL + "/admin/song?id=" + songId);
+            assertEquals(6, driver.findElements(By.cssSelector(".song-tabs [data-tab]")).size());
+            for (String tab : new String[]{"texty", "obrazky", "videa", "karaoke", "premiere", "zaklad"}) {
+                jsClick(driver.findElement(By.cssSelector(".song-tabs [data-tab=" + tab + "]")));
+                java.util.List<WebElement> open = driver.findElements(By.cssSelector(".song-tab-panel:not([hidden])"));
+                assertEquals(1, open.size(), tab);
+                assertEquals(tab, open.get(0).getAttribute("id"));
+                assertTrue(open.get(0).isDisplayed(), tab);
+            }
+            String top = driver.findElement(By.cssSelector(".song-top")).getText();
+            assertTrue(top.contains("chybí YouTube") && top.contains("bez textu"), top);
+            driver.get(BASE_URL + "/admin/lyrics?song=" + songId + "&lang=en");
+            assertTrue(driver.findElement(By.cssSelector(".locale-panel[data-panel=en]")).isDisplayed(), "otevře se angličtina");
+            assertFalse(driver.findElement(By.cssSelector(".locale-panel[data-panel=cs]")).isDisplayed());
+        } finally {
+            update("DELETE FROM songs WHERE id=?", songId);
+        }
+    }
+
+    @Test
     @DisplayName("Deleting for real: a clip of a song, then its text, then the song – a song with text can't go by mistake")
     void deleteClipTextAndSong() throws Exception {
         String name = "IT Delete " + uniq(), youtubeId = ("it" + uniq() + "xxxxxxxxxxx").substring(0, 11);   // a real YouTube id is 11 characters
