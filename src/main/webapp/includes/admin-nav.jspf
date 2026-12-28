@@ -64,6 +64,8 @@
 </nav>
 <% if (anSub.length() > 0) { %><nav class="admin-tabs" aria-label="Stránky oddílu"><%= anSub %></nav><% } %>
 <script>
+  // telefon: řádek stránek oddílu se posune tak, aby byla vidět ta otevřená
+  (function () { var t = document.querySelector('.admin-tabs'), a = t && t.querySelector('.active'); if (a) t.scrollLeft = a.offsetLeft - t.offsetLeft - (t.clientWidth - a.offsetWidth) / 2; })();
   // grafy: čísla pod myší / prstem
   if (!window.__adminGraf) { var ag = document.createElement('script'); ag.src = '/js/admin-graf.js?v=<%= assetVersion %>'; document.head.appendChild(ag); }
 </script>

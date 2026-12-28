@@ -27,7 +27,7 @@
       <span class="am-thumb"><i class="fa-solid fa-music" aria-hidden="true"></i><img src="<%= WebUtils.escapeHtml(kPic) %>" alt="" loading="lazy"></span>
       <a class="am-main" href="/admin/karaoke?yt=<%= k.youtubeId %>">
         <b><%= WebUtils.escapeHtml(k.songName) %></b>
-        <small><%= WebUtils.escapeHtml(k.title == null ? k.youtubeId : k.title) %> · <%= k.getLineCount() %>&nbsp;<%= "one".equals(kWord) ? "řádek" : "few".equals(kWord) ? "řádky" : "řádků" %></small>
+        <small><% if (k.title != null && !k.title.trim().equalsIgnoreCase(k.songName.trim())) { %><%= WebUtils.escapeHtml(k.title) %> · <% } %><%= k.getLineCount() %>&nbsp;<%= "one".equals(kWord) ? "řádek" : "few".equals(kWord) ? "řádky" : "řádků" %></small>
         <span class="am-tags"><span class="am-tag<%= k.manual ? " ok" : k.auto ? "" : " miss" %>"><%= k.manual ? "časy doladěné" : k.auto ? "časy automaticky" : "časy chybí" %></span></span>
       </a>
       <span class="am-act"></span>
