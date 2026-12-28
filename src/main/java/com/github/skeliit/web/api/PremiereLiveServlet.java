@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
  * – zároveň počítá prohlížeč „v sále“ (klíč k = náhodný řetězec z prohlížeče, ne účet). Prohlížeč se ptá ~každé 3 s,
  * ve schované záložce vůbec.
  * <p>POST action=chat&song&text – zpráva do chatu (jen přihlášený s ověřeným e-mailem, 1 za 5 s, max 200 znaků, bez odkazů).
- * Zprávy jsou komentáře videa premiéry (CommentDao VIDEO), takže po premiéře zůstanou pod klipem a platí pro ně
+ * Zprávy jsou komentáře videa premiéry (CommentDao VIDEO) se značkou premiere = 1: pod videem se ukazují jen v „Záznamu
+ * z premiéry“, ne mezi běžnými komentáři (V146), a platí pro ně
  * nahlášení, mazání, blokace i mazání účtu jako u komentářů. Id videa se do prohlížeče nikdy neposílá.
  * <p>POST action=react&song&k&r – smajlík (jen součty v paměti, kdo klikl se nepamatuje), nejvýš 6 za sekundu.
  * <p>Simulace (?song=sim&simAt=ms) jen na localhostu a testu: chat se ukládá pod falešné video „pmSimChat01“.
@@ -201,7 +202,7 @@ public class PremiereLiveServlet extends HttpServlet {
                 if (!(viewer.artist() || viewer.admin()) && !RequestLimiter.tryAcquire("pmchat", viewer.userId(), 1, 5000)) {
                     write(resp, 429, Map.of("error", "slow")); return;
                 }
-                int id = new CommentDao().add(Kind.VIDEO, room.target, viewer.userId(), null, text);
+                int id = new CommentDao().add(Kind.VIDEO, room.target, viewer.userId(), null, text, true);
                 write(resp, 200, Map.of("ok", true, "id", id));
                 return;
             }

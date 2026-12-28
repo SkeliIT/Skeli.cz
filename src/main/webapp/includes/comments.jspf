@@ -8,7 +8,7 @@
       "common.cancel", "common.send", "vote.like", "vote.dislike", "vote.loginToVote", "flash.reported", "flash.commentLimit",
       "verify.notice", "account.deleted", "cmt.sort.top", "cmt.sort.new", "cmt.replies.one", "cmt.replies.few",
       "cmt.replies.many", "cmt.replies.other", "cmt.hideReplies", "cmt.pin", "cmt.unpin", "cmt.pinned", "cmt.heart",
-      "cmt.unheart", "cmt.hearted", "cmt.artist", "cmt.emoji", "cmt.empty", "cmt.error", "cmt.more" }) {
+      "cmt.unheart", "cmt.hearted", "cmt.artist", "cmt.emoji", "cmt.empty", "cmt.error", "cmt.more", "cmt.tab.normal", "cmt.tab.premiere", "cmt.premiere.note" }) {
     cmtTexts.put(k, t.getProperty(k, ""));
   }
   boolean cmtSignedIn = session.getAttribute("userId") != null;
@@ -29,6 +29,12 @@
       </div>
     </details>
   </header>
+  <%-- přepínač Komentáře / Záznam z premiéry: ukáže ho skript jen u videa, které premiéru mělo --%>
+  <div class="cmts-tabs" role="group" aria-label="<%= com.github.skeliit.WebUtils.escapeHtml(t.getProperty("comments.title")) %>" hidden>
+    <button type="button" data-cmts-tab="normal" aria-pressed="true"></button>
+    <button type="button" data-cmts-tab="premiere" aria-pressed="false"></button>
+  </div>
+  <p class="cmts-record" hidden><%= t.getProperty("cmt.premiere.note") %></p>
   <% if (!cmtSignedIn) { %>
     <p class="comment-login"><a href="/login.jsp" data-login><%= t.getProperty("comment.login.link") %></a><%= t.getProperty("comment.login.toComment") %></p>
   <% } else if (!cmtCanPost) { %>

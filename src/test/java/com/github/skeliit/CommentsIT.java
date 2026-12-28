@@ -106,6 +106,35 @@ public class CommentsIT extends UiTestSupport {
     }
 
     @Test
+    @DisplayName("Chat z premiéry není mezi komentáři pod videem, ukáže se až po přepnutí na záznam; odkaz na zprávu záznam otevře sám")
+    void premiereChatIsApart() throws SQLException {
+        String yt = queryString("SELECT v.youtube_id FROM videos v JOIN songs s ON s.id = v.song_id ORDER BY v.published_at DESC LIMIT 1");
+        int user = insertUser("pc" + uniq(), "USER");
+        String normal = "pod videem " + uniq(), chat = "z kina " + uniq();
+        update("INSERT INTO video_comments (user_id, youtube_id, content) VALUES (?, ?, ?)", user, yt, normal);
+        update("INSERT INTO video_comments (user_id, youtube_id, content, premiere) VALUES (?, ?, ?, 1)", user, yt, chat);
+        int chatId = queryInt("SELECT id FROM video_comments WHERE content=?", chat);
+        try {
+            driver.get(BASE_URL + "/music.jsp?clip=" + yt);
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            wait.until(d -> d.findElement(By.cssSelector(".cmts-list")).getAttribute("textContent").contains(normal));
+            assertFalse(driver.findElement(By.cssSelector(".cmts-list")).getAttribute("textContent").contains(chat), "chat není mezi komentáři");
+            jsClick(driver.findElement(By.cssSelector("[data-cmts-tab=premiere]")));
+            wait.until(d -> d.findElement(By.cssSelector(".cmts-list")).getAttribute("textContent").contains(chat));
+            assertFalse(driver.findElement(By.cssSelector(".cmts-list")).getAttribute("textContent").contains(normal), "v záznamu je jen chat");
+            assertFalse(driver.findElement(By.cssSelector(".cmts-sort")).isDisplayed(), "záznam se neřadí");
+            jsClick(driver.findElement(By.cssSelector("[data-cmts-tab=normal]")));
+            wait.until(d -> d.findElement(By.cssSelector(".cmts-list")).getAttribute("textContent").contains(normal));
+            // odkaz z upozornění nebo profilu vede rovnou na zprávu v záznamu
+            driver.get(BASE_URL + "/");
+            driver.get(BASE_URL + "/music.jsp?clip=" + yt + "#comment-" + chatId);
+            new WebDriverWait(driver, Duration.ofSeconds(15)).until(d -> !d.findElements(By.id("comment-" + chatId)).isEmpty());
+        } finally {
+            update("DELETE FROM video_comments WHERE user_id=?", user);
+        }
+    }
+
+    @Test
     @DisplayName("Another user gets no edit/delete in the menu and cannot change the comment through the server")
     void otherUserCannotTouchComment() throws SQLException {
         int authorId = insertUser("ca" + uniq(), "USER");

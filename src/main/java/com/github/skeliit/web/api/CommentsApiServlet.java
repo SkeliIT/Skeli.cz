@@ -58,7 +58,7 @@ public class CommentsApiServlet extends HttpServlet {
         HttpSession s = req.getSession(false);
         try {
             Viewer viewer = viewer(s);
-            List<CommentItem> items = dao.threads(kind, target, viewer, sort);
+            List<CommentItem> items = dao.threads(kind, target, viewer, sort, "1".equals(req.getParameter("premiere")));   // premiere=1: záznam chatu z premiéry
             int total = 0;
             for (CommentItem it : items) {
                 total += 1 + it.replies.size();
@@ -71,7 +71,10 @@ public class CommentsApiServlet extends HttpServlet {
             me.put("artist", viewer.artist());
             me.put("avatar", s != null ? WebUtils.safeUrl((String) s.getAttribute("avatar_url"), "") : "");
             Map<String, Object> out = new LinkedHashMap<>();
-            out.put("total", total);
+            // u videí: total = běžné komentáře (i když se zrovna čte záznam), premiere = počet zpráv z premiéry (0 = přepínač se neukáže)
+            int[] counts = kind == Kind.VIDEO ? dao.videoCounts(target, viewer) : new int[] { total, 0 };
+            out.put("total", counts[0]);
+            out.put("premiere", counts[1]);
             out.put("me", me);
             out.put("artistAvatar", dao.artistAvatar());
             out.put("items", items);

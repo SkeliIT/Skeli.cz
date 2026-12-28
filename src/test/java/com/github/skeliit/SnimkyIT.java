@@ -62,6 +62,11 @@ class SnimkyIT extends UiTestSupport {
             login(u, PASSWORD);
         }
         try {
+        if (pages.contains("music.jsp") && "true".equals(System.getenv("GITHUB_ACTIONS"))) {   // komentáře pod videem a záznam z premiéry
+            int uid = insertUser("snimkykom" + uniq(), "USER");
+            String yt = queryString("SELECT v.youtube_id FROM videos v JOIN songs s ON s.id = v.song_id ORDER BY v.published_at DESC LIMIT 1");
+            for (int i = 0; i < 6; i++) update("INSERT INTO video_comments (user_id, youtube_id, content, premiere) VALUES (?, ?, ?, ?)", uid, yt, "Zkušební komentář " + i, i < 2 ? 0 : 1);
+        }
         for (String raw : pages.split(",")) {
             String page = "/" + raw.trim().replaceAll("^/+", "");
             for (String theme : new String[]{"dark", "light"}) {

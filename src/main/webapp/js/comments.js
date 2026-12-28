@@ -26,6 +26,8 @@
     var sortBox = root.querySelector('.cmts-sort');
     var sort = 'top';
     try { sort = localStorage.getItem('cmtSort') === 'new' ? 'new' : 'top'; } catch (e) {}
+    // u videa s premiérou jde přepnout na záznam chatu z kinosálu (jen ke čtení, popořadě)
+    var tabs = root.querySelector('.cmts-tabs'), record = root.querySelector('.cmts-record'), premiere = false;
     var data = null, open = {}, loadedFor = null, firstLoad = true, noteTimer, loadSeq = 0;
     // on Music the player may have started before this box existed: take the clip it shows
     if (!root.dataset.target && kind === 'video') {
@@ -44,6 +46,10 @@
       if (!rtf) return new Date(ms).toLocaleDateString(lang);
       for (var i = 0; i < UNITS.length; i++) if (a >= UNITS[i][1]) return rtf.format(Math.round(s / UNITS[i][1]), UNITS[i][0]);
       return rtf.format(0, 'second');
+    }
+    // v záznamu z premiéry je vidět přesný čas, jinak „před 2 dny“
+    function when(ms) {
+      return premiere ? new Date(ms).toLocaleString(lang, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ago(ms);
     }
     function full(ms) { return new Date(ms).toLocaleString(lang); }
     function repliesLabel(n) {
@@ -137,7 +143,7 @@
         + '<div class="cmt-body">'
         + (c.pinned ? '<div class="cmt-pinned"><i class="fa-solid fa-thumbtack"></i> ' + esc(T['cmt.pinned']) + '</div>' : '')
         + '<div class="cmt-head">' + name
-        + '<time class="cmt-time" datetime="' + new Date(c.created).toISOString() + '" title="' + esc(full(c.created)) + '">' + esc(ago(c.created)) + '</time>'
+        + '<time class="cmt-time" datetime="' + new Date(c.created).toISOString() + '" title="' + esc(full(c.created)) + '">' + esc(when(c.created)) + '</time>'
         + (c.edited ? '<span class="cmt-edited" title="' + esc(full(c.edited)) + '">(' + esc(T['comment.edited']) + ')</span>' : '')
         + '</div>'
         + '<div class="cmt-text">' + esc(c.content) + '</div>'
@@ -148,7 +154,7 @@
         + '<button type="button" class="cmt-vote down' + (c.my === -1 ? ' on' : '') + '" data-act="vote" data-v="-1" aria-pressed="' + (c.my === -1)
         + '" title="' + esc(me.authed ? T['vote.dislike'] : T['vote.loginToVote']) + '"><i class="fa-' + (c.my === -1 ? 'solid' : 'regular') + ' fa-thumbs-down"></i></button>'
         + heartHtml(c)
-        + (me.canPost ? '<button type="button" class="cmt-reply-btn" data-act="reply">' + esc(T['comment.reply']) + '</button>' : '')
+        + (me.canPost && !premiere ? '<button type="button" class="cmt-reply-btn" data-act="reply">' + esc(T['comment.reply']) + '</button>' : '')
         + menuHtml(c)
         + '</div>'
         + '<div class="cmt-slot"></div>'
@@ -168,10 +174,25 @@
 
     function render() {
       if (countEl) countEl.textContent = data ? data.total : 0;
+      paintTabs();
       if (!data) { list.innerHTML = ''; return; }
       list.innerHTML = data.items.length ? data.items.map(threadHtml).join('')
         : '<p class="cmts-empty">' + esc(T['cmt.empty']) + '</p>';
       if (data.me.canPost && !slot.firstChild) slot.appendChild(composer({ mode: 'new' }));
+    }
+
+    function paintTabs() {
+      root.classList.toggle('is-record', premiere);
+      if (record) record.hidden = !premiere;
+      if (!tabs) return;
+      tabs.hidden = !(data && data.premiere);
+      if (tabs.hidden) return;
+      tabs.querySelectorAll('[data-cmts-tab]').forEach(function (b) {
+        var rec = b.dataset.cmtsTab === 'premiere';
+        b.setAttribute('aria-pressed', String(rec === premiere));
+        b.innerHTML = '<i class="fa-solid ' + (rec ? 'fa-film' : 'fa-comment') + '" aria-hidden="true"></i> ' + esc(T[rec ? 'cmt.tab.premiere' : 'cmt.tab.normal'])
+          + ' <span class="n">' + (rec ? data.premiere : data.total) + '</span>';
+      });
     }
 
     function paintSort() {
@@ -260,9 +281,9 @@
     function load(focusId) {
       var target = root.dataset.target;
       if (!target) { data = null; render(); return; }
-      if (loadedFor !== target) { open = {}; loadedFor = target; }
+      if (loadedFor !== target) { open = {}; loadedFor = target; premiere = false; }
       var seq = ++loadSeq; // only the answer to the latest request is drawn
-      fetch('/api/comments?kind=' + encodeURIComponent(kind) + '&target=' + encodeURIComponent(target) + '&sort=' + sort, { credentials: 'same-origin' })
+      fetch('/api/comments?kind=' + encodeURIComponent(kind) + '&target=' + encodeURIComponent(target) + '&sort=' + sort + (premiere ? '&premiere=1' : ''), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           if (!d || seq !== loadSeq || root.dataset.target !== target) return;
@@ -270,6 +291,8 @@
           // a link to one comment (#comment-12): open its replies and show it
           var wanted = focusId || (firstLoad && /^#comment-(\d+)$/.test(location.hash) ? Number(location.hash.slice(9)) : null);
           var hit = wanted ? find(wanted) : null;
+          // odkaz na zprávu, která je v záznamu z premiéry (z upozornění, profilu, adminu): přepnout tam
+          if (wanted && !hit && !premiere && d.premiere) { premiere = true; load(focusId); return; }
           if (hit && hit.parentId) open[hit.parentId] = true;
           render();
           paintSort();
@@ -354,6 +377,13 @@
       root.querySelectorAll('details.cmt-menu[open], details.cmts-sort[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
     });
 
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cmts-tab]');
+      if (!b || (b.dataset.cmtsTab === 'premiere') === premiere) return;
+      premiere = !premiere;
+      load();
+    });
+
     if (sortBox) sortBox.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-sort]'); if (!b) return;
       sort = b.dataset.sort;
@@ -370,7 +400,7 @@
     // "2 minutes ago" moves on while the page stays open
     var tick = setInterval(function () {
       if (!document.body.contains(root)) { clearInterval(tick); return; }
-      list.querySelectorAll('.cmt-time').forEach(function (t) { t.textContent = ago(Date.parse(t.getAttribute('datetime'))); });
+      list.querySelectorAll('.cmt-time').forEach(function (t) { t.textContent = when(Date.parse(t.getAttribute('datetime'))); });
     }, 60000);
 
     paintSort();

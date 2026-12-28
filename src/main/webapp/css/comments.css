@@ -179,3 +179,14 @@ body.light .cmt-replies-toggle {
   .cmts-sort-label { display: none; }
   .cmt-emoji { grid-template-columns: repeat(6, 1fr); }
 }
+
+/* přepínač Komentáře / Záznam z premiéry (jen u videa, které mělo premiéru); v záznamu se nepíše ani neřadí */
+.cmts-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.cmts-tabs[hidden], .cmts-record[hidden] { display: none; }
+.cmts-tabs button, body.light .cmts-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--panel-border); border-radius: 999px;
+  background: transparent; color: var(--text); font: 400 var(--fs-text)/1 var(--font-text); cursor: pointer; }
+.cmts-tabs button:hover { border-color: var(--accent); }
+.cmts-tabs button[aria-pressed="true"], body.light .cmts-tabs button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.cmts-tabs .n { opacity: .7; }
+.cmts-record { margin: 0 0 16px; color: var(--text-dim); font: 400 var(--fs-text)/1.45 var(--font-text); }
+.cmts.is-record :is(.cmts-composer-slot, .cmts-sort, .comment-login, .verify-notice) { display: none; }

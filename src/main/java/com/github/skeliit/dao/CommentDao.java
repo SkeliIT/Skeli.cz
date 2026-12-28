@@ -65,6 +65,12 @@ public class CommentDao {
      * zablokovaný je vidí dál – blokování je tiché.
      */
     public List<CommentItem> threads(Kind k, String target, Viewer viewer, Sort sort) throws SQLException {
+        return threads(k, target, viewer, sort, false);
+    }
+
+    /** {@code premiere} = záznam chatu z premiéry (jen u videí), od nejstarší zprávy; jinak jen běžné komentáře bez chatu. */
+    public List<CommentItem> threads(Kind k, String target, Viewer viewer, Sort sort, boolean premiere) throws SQLException {
+        if (premiere && k != Kind.VIDEO) return new ArrayList<>();
         String sql = "SELECT c.id, c.parent_id, c.user_id, c.content, c.created_at, c.updated_at, c.pinned_at, c.hearted_at, "
                 + "u.username, u.avatar_url, u.role, u.is_artist, u.pong_title, u.pong_frame, u.pong_mark, u.pong_champ, "
                 + "u.profile_public, u.blocked_at, "
@@ -72,7 +78,8 @@ public class CommentDao {
                 + "COALESCE(MAX(CASE WHEN v.user_id = ? THEN v.vote END), 0) AS my "
                 + "FROM " + k.table + " c LEFT JOIN users u ON u.id = c.user_id "
                 + "LEFT JOIN " + k.votesTable + " v ON v.comment_id = c.id "
-                + "WHERE c." + k.targetCol + " = ? AND NOT " + BlockDao.blockedBy("c.user_id") + " GROUP BY c.id ORDER BY c.created_at, c.id";
+                + "WHERE c." + k.targetCol + " = ? AND NOT " + BlockDao.blockedBy("c.user_id") + (k == Kind.VIDEO ? " AND c.premiere = " + (premiere ? 1 : 0) : "")
+                + " GROUP BY c.id ORDER BY c.created_at, c.id";
         List<CommentItem> all = new ArrayList<>();
         try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement(sql)) {
             if (viewer.userId() == null) ps.setNull(1, Types.INTEGER); else ps.setInt(1, viewer.userId());
@@ -82,7 +89,20 @@ public class CommentDao {
                 while (rs.next()) all.add(read(rs, viewer));
             }
         }
-        return nest(all, sort);
+        List<CommentItem> out = nest(all, sort);
+        if (premiere) out.sort(Comparator.comparingLong((CommentItem it) -> it.created).thenComparingInt(it -> it.id));   // záznam se čte popořadě, jak se psal
+        return out;
+    }
+
+    /** Kolik je pod videem {běžných komentářů, zpráv z premiéry} i s odpověďmi – bez těch, které divák kvůli blokaci nevidí. */
+    public int[] videoCounts(String target, Viewer viewer) throws SQLException {
+        try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement(
+                "SELECT COALESCE(SUM(c.premiere = 0), 0), COALESCE(SUM(c.premiere = 1), 0) FROM video_comments c LEFT JOIN video_comments p ON p.id = c.parent_id "
+                        + "WHERE c.youtube_id = ? AND NOT " + BlockDao.blockedBy("c.user_id") + " AND (p.id IS NULL OR NOT " + BlockDao.blockedBy("p.user_id") + ")")) {
+            ps.setString(1, target);
+            for (int i = 2; i <= 3; i++) if (viewer.userId() == null) ps.setNull(i, Types.INTEGER); else ps.setInt(i, viewer.userId());
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); return new int[] { rs.getInt(1), rs.getInt(2) }; }
+        }
     }
 
     /**
@@ -95,7 +115,7 @@ public class CommentDao {
                 + "u.username, u.avatar_url, u.role, u.is_artist, u.pong_title, u.pong_frame, u.pong_mark, u.pong_champ, "
                 + "u.profile_public, u.blocked_at, 0 AS up, 0 AS down, 0 AS my "
                 + "FROM " + k.table + " c LEFT JOIN users u ON u.id = c.user_id "
-                + "WHERE c." + k.targetCol + " = ? AND c.parent_id IS NULL AND c.id > ? "
+                + "WHERE c." + k.targetCol + " = ? AND c.parent_id IS NULL AND c.id > ? " + (k == Kind.VIDEO ? "AND c.premiere = 1 " : "")   // jen chat, ne komentáře pod videem
                 + (pinnedOnly ? "AND c.pinned_at IS NOT NULL " : "")
                 + "AND NOT " + BlockDao.blockedBy("c.user_id")
                 + (pinnedOnly ? " ORDER BY c.pinned_at DESC LIMIT 5" : " ORDER BY c.id DESC LIMIT ?");   // chat: nejvýš 5 připnutých, nejstarší nahoře
@@ -217,13 +237,20 @@ public class CommentDao {
      * A parent from another lyric or clip is ignored. Returns the new id.
      */
     public int add(Kind k, String target, int userId, Integer answering, String content) throws SQLException {
+        return add(k, target, userId, answering, content, false);
+    }
+
+    /** {@code premiere} = zpráva z chatu premiéry; odpověď na takovou zprávu patří do záznamu taky. */
+    public int add(Kind k, String target, int userId, Integer answering, String content, boolean premiere) throws SQLException {
         Integer parentId = null;
         if (answering != null) {
             Ref p = find(k, answering);
             if (p != null && p.target().equals(target)) parentId = p.parentId() != null ? p.parentId() : p.id();
         }
+        if (parentId != null) premiere = isPremiere(k, parentId);
         try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement(
-                "INSERT INTO " + k.table + " (" + k.targetCol + ", user_id, parent_id, content) VALUES (?, ?, ?, ?)",
+                "INSERT INTO " + k.table + " (" + k.targetCol + ", user_id, parent_id, content" + (k == Kind.VIDEO ? ", premiere" : "") + ") VALUES (?, ?, ?, ?"
+                        + (k == Kind.VIDEO ? (premiere ? ", 1" : ", 0") : "") + ")",
                 PreparedStatement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, target);
             ps.setInt(2, userId);
@@ -331,10 +358,12 @@ public class CommentDao {
 
     /** {@code only} = false: chat premiéry – další připnutí se přidá pod předchozí (Skeli 26. 11.), nic se neodepne. */
     public void pin(Kind k, Ref ref, boolean on, boolean only) throws SQLException {
+        // připnutý komentář pod videem a připnuté zprávy v chatu premiéry se navzájem neruší
+        String same = k == Kind.VIDEO ? " AND premiere = " + (isPremiere(k, ref.id()) ? 1 : 0) : "";
         try (Connection c = Db.get()) {
             if (on && only) {
                 try (PreparedStatement ps = c.prepareStatement("UPDATE " + k.table
-                        + " SET pinned_at = NULL, updated_at = updated_at WHERE " + k.targetCol + " = ? AND pinned_at IS NOT NULL")) {
+                        + " SET pinned_at = NULL, updated_at = updated_at WHERE " + k.targetCol + " = ? AND pinned_at IS NOT NULL" + same)) {
                     ps.setString(1, ref.target());
                     ps.executeUpdate();
                 }
@@ -364,7 +393,7 @@ public class CommentDao {
     public Map<Integer, String> editedSince(Kind k, String target, Viewer viewer, int minutes) throws SQLException {
         Map<Integer, String> out = new java.util.LinkedHashMap<>();
         try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement("SELECT c.id, c.content FROM " + k.table + " c WHERE c."
-                + k.targetCol + " = ? AND c.parent_id IS NULL AND c.updated_at > c.created_at AND c.updated_at > NOW() - INTERVAL ? MINUTE "
+                + k.targetCol + " = ? AND c.parent_id IS NULL " + (k == Kind.VIDEO ? "AND c.premiere = 1 " : "") + "AND c.updated_at > c.created_at AND c.updated_at > NOW() - INTERVAL ? MINUTE "
                 + "AND NOT " + BlockDao.blockedBy("c.user_id") + " ORDER BY c.id DESC LIMIT 100")) {
             ps.setString(1, target);
             ps.setInt(2, Math.max(1, Math.min(minutes, 120)));
@@ -378,12 +407,21 @@ public class CommentDao {
     public List<Integer> heartedIds(Kind k, String target, int limit) throws SQLException {
         List<Integer> out = new ArrayList<>();
         try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement("SELECT id FROM " + k.table + " WHERE "
-                + k.targetCol + " = ? AND parent_id IS NULL AND hearted_at IS NOT NULL ORDER BY id DESC LIMIT ?")) {
+                + k.targetCol + " = ? AND parent_id IS NULL AND hearted_at IS NOT NULL" + (k == Kind.VIDEO ? " AND premiere = 1" : "") + " ORDER BY id DESC LIMIT ?")) {
             ps.setString(1, target);
             ps.setInt(2, Math.max(1, Math.min(limit, 500)));
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) out.add(rs.getInt(1)); }
         }
         return out;
+    }
+
+    /** Je to zpráva z chatu premiéry? (jen u videí) */
+    private static boolean isPremiere(Kind k, int id) throws SQLException {
+        if (k != Kind.VIDEO) return false;
+        try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement("SELECT premiere FROM video_comments WHERE id = ?")) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() && rs.getBoolean(1); }
+        }
     }
 
     public boolean isHearted(Kind k, int id) throws SQLException { return flag(k, id, "hearted_at"); }
