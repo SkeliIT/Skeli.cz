@@ -37,7 +37,7 @@
   <p class="am-none" id="amNone" hidden>Nic takového tu není.</p>
 <%@ include file="/includes/admin-list.jspf" %>
   <% } else { %>
-  <p class="am-back"><a href="/admin/karaoke"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Karaoke</a></p>
+  <p class="am-back"><a href="/admin/song?id=<%= kClip.songId %>#karaoke"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Zpět na píseň</a> <a href="/admin/karaoke">Všechna karaoke</a></p>
   <header class="am-head"><div><h2><%= WebUtils.escapeHtml(kClip.songName) %></h2><p>Doladění časů řádků.</p></div></header>
   <p class="text-dim">Pusť video a v <strong>ťukacím režimu</strong> zmáčkni <kbd>mezerník</kbd> přesně ve chvíli, kdy začíná další řádek (konec předchozího se nastaví sám). Pomůže zpomalit na 0,75×. Každý čas jde pak posunout o desetinu sekundy nebo nastavit na „teď“.</p>
 

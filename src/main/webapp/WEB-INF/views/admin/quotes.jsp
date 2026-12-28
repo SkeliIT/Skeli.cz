@@ -26,7 +26,7 @@
       <label>Píseň
         <select name="song_id" required>
           <option value="">— vyber píseň —</option>
-          <c:forEach var="s" items="${songs}"><option value="${s.id}"${not empty edit and s.id == edit.songId ? ' selected' : ''}><c:out value="${s.name}"/></option></c:forEach>
+          <c:forEach var="s" items="${songs}"><option value="${s.id}"${s.id == (not empty edit ? edit.songId : param.song) ? ' selected' : ''}><c:out value="${s.name}"/></option></c:forEach>
         </select>
       </label>
       <label>1. řádek <input name="line1" maxlength="200" required value="<c:out value='${edit.line1}'/>"></label>

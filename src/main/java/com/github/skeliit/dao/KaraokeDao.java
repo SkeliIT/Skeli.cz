@@ -56,7 +56,7 @@ public class KaraokeDao {
     public List<KaraokeClip> clips() throws SQLException {
         List<KaraokeClip> out = new ArrayList<>();
         try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement(
-                "SELECT v.youtube_id, v.title, s.name, l.words, (SELECT 1 FROM karaoke_timings k WHERE k.youtube_id = BINARY v.youtube_id) "
+                "SELECT v.youtube_id, v.title, s.name, l.words, (SELECT 1 FROM karaoke_timings k WHERE k.youtube_id = BINARY v.youtube_id), s.id "
                         + "FROM videos v JOIN songs s ON s.id = v.song_id JOIN lyrics l ON l.song_id = s.id AND l.lang = 'cs' "
                         + "WHERE l.words IS NOT NULL AND l.words <> '' ORDER BY s.year DESC, s.name");
              ResultSet rs = ps.executeQuery()) {
@@ -67,6 +67,7 @@ public class KaraokeDao {
                 k.songName = rs.getString(3);
                 k.lines = lines(rs.getString(4));
                 k.manual = rs.getObject(5) != null;
+                k.songId = rs.getInt(6);
                 out.add(k);
             }
         }

@@ -5,6 +5,8 @@ public class KaraokeClip {
     public String youtubeId;
     public String title;
     public String songName;
+    /** Píseň, ke které video patří (záložka Karaoke u písně a cesta zpátky z ladění časů). */
+    public int songId;
     /** the non-empty lines of the Czech lyrics */
     public String[] lines;
     /** corrected by hand in the admin */

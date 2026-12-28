@@ -89,7 +89,20 @@ public class AdminSongDetailServlet extends HttpServlet {
             req.setAttribute("discoYt", newestYt);
             req.setAttribute("discoStyle", com.github.skeliit.model.Song.posterStyle(song.posterX, song.posterY, song.posterZoom));
             req.setAttribute("songTitle", com.github.skeliit.model.SongTitle.of(song.name));
-            req.setAttribute("locales", buildLocaleMap(song.id));
+            Map<String, SongLocale> locales = buildLocaleMap(song.id);
+            req.setAttribute("locales", locales);
+            // štítky nahoře: co písni chybí, podle stejných pravidel jako seznam Písní
+            com.github.skeliit.model.SongOverview state = new com.github.skeliit.model.SongOverview();
+            state.hasVideo = !videos.isEmpty();
+            state.collab = song.collab;
+            state.appleMusicId = song.appleMusicId;
+            state.spotifyId = song.spotifyId;
+            state.languages = locales.values().stream().filter(l -> l.words != null && !l.words.isBlank()).map(l -> l.lang).toArray(String[]::new);
+            req.setAttribute("missing", state.getMissing());
+            // co k písni patří odjinud: poznámka, citáty a videa, na která jde zpívat
+            req.setAttribute("songNote", new com.github.skeliit.dao.SongNoteDao().find(song.id));
+            req.setAttribute("songQuotes", new com.github.skeliit.dao.QuoteDao().list().stream().filter(q -> q.songId == song.id).toList());
+            req.setAttribute("karaoke", AdminKaraokeServlet.clips(getServletContext()).stream().filter(k -> k.songId == song.id).toList());
             req.setAttribute("langs", LANGS);
             req.setAttribute("translatorReady", translator.isConfigured());
             req.setAttribute("translatorName", translator.providerName());

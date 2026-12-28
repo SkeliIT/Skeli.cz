@@ -1,16 +1,16 @@
 <%@ include file="/includes/header.jsp" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-
+<%-- Úprava písně (web/admin/AdminSongDetailServlet): všechno o jedné písni v šesti záložkách Základ · Texty · Obrázky ·
+     Videa · Karaoke · Premiéra. Otevřenou záložku říká adresa (#texty), přepínání je ve skriptu dole. Vzhled = společné
+     prvky .am-* z css/admin.css. --%>
 <main class="admin-page admin-song-page">
   <%@ include file="/includes/admin-nav.jspf" %>
-  <p class="admin-crumb">
-    <a href="/admin/songs">Písně</a> ·
-    <strong><c:out value="${song.name}"/></strong>
-  </p>
+  <p class="am-back"><a href="/admin/songs"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Písně</a></p>
 
   <c:if test="${not empty param.msg}">
-    <p class="admin-flash">
+    <c:set var="msgBad" value="${param.msg.startsWith('bad_') or param.msg.startsWith('no_') or param.msg == 'has_lyrics' or param.msg == 'confirm_delete' or param.msg == 'translate_failed' or param.msg == 'seo_slug_taken' or param.msg == 'too_large' or param.msg == 'invalid_image' or param.msg == 'csrf'}"/>
+    <p class="admin-flash${msgBad ? ' error' : ''}" role="status">
       <c:choose>
         <c:when test="${param.msg == 'saved'}">Uloženo.</c:when>
         <c:when test="${param.msg == 'track_added'}">Track přidán. Teď můžeš doplnit překlady textu a obrázek.</c:when>
@@ -45,327 +45,251 @@
         <c:when test="${param.msg == 'seo_slug_taken'}">Tento SEO alias už v tomto jazyce používá jiná píseň.</c:when>
         <c:when test="${param.msg == 'no_file'}">Nebyl vybrán žádný soubor.</c:when>
         <c:when test="${param.msg == 'too_large'}">Soubor je příliš velký (max 20&nbsp;MB).</c:when>
+        <c:when test="${param.msg == 'csrf'}">Stránka byla otevřená moc dlouho. Obnov ji a zkus to znovu.</c:when>
         <c:when test="${param.msg == 'invalid_image'}">Neplatný obrázek.</c:when>
         <c:otherwise><c:out value="${param.msg}"/></c:otherwise>
       </c:choose>
     </p>
   </c:if>
 
-  <header class="song-hub-head">
-    <c:choose>
-      <c:when test="${not empty song.previewImageUrl}">
-        <img class="song-hub-cover" src="<c:out value='${song.previewImageUrl}'/>" alt="">
-      </c:when>
-      <c:when test="${not empty rowArt}">
-        <img class="song-hub-cover" src="<c:out value='${rowArt}'/>" alt="">
-      </c:when>
-      <c:otherwise>
-        <div class="song-hub-cover song-hub-cover-empty"><i class="fa-solid fa-music"></i></div>
-      </c:otherwise>
-    </c:choose>
-    <div>
+  <header class="song-top">
+    <span class="am-thumb song-top-pic"><i class="fa-solid fa-music" aria-hidden="true"></i><c:choose>
+      <c:when test="${not empty rowArt}"><img src="<c:out value='${rowArt}'/>" alt=""></c:when>
+      <c:when test="${not empty song.previewImageUrl}"><img src="<c:out value='${song.previewImageUrl}'/>" alt=""></c:when>
+    </c:choose></span>
+    <div class="song-top-text">
       <h2><c:out value="${song.name}"/></h2>
-      <p class="text-dim song-hub-meta">
-        <c:if test="${not empty song.year}">${song.year} · </c:if>
-        <c:if test="${not empty song.uuid}"><a href="<c:out value='${song.publicPath}'/>" target="_blank" rel="noopener">otevřít na webu ↗</a></c:if>
-        <c:if test="${not empty publicSongUrl}">
-          · <code id="song-share-url" class="song-share-url" hidden><c:out value="${publicSongUrl}"/></code>
-          <button type="button" id="song-share-copy" class="link-btn song-copy-btn" title="Kopírovat odkaz na píseň"><i class="fa-regular fa-copy" aria-hidden="true"></i> kopírovat odkaz</button>
-          <span id="song-share-copied" class="song-uuid-copied" hidden>Zkopírováno</span>
-        </c:if>
-      </p>
-      <%-- technické údaje (pro mě / pro bratra): schované, ať nepletou --%>
-      <details class="song-adv">
-        <summary>Pokročilé</summary>
-        <p class="song-uuid-row">
-          <span class="text-dim">UUID</span>
-          <code id="song-uuid" class="song-uuid"><c:out value="${song.uuid}"/></code>
-          <button type="button" id="song-uuid-copy" class="control-btn song-uuid-copy" title="Kopírovat UUID" aria-label="Kopírovat UUID">
-            <i class="fa-regular fa-copy"></i>
-          </button>
-          <span id="song-uuid-copied" class="song-uuid-copied" hidden>Zkopírováno</span>
-          <span class="text-dim">· interní ID ${song.id}</span>
-        </p>
-      </details>
+      <p>${song.year}<c:if test="${song.collab}">${not empty song.year ? ' · ' : ''}spolupráce</c:if></p>
+      <%-- co chybí, slovem; ťuknutí otevře záložku, kde se to doplní --%>
+      <div class="am-tags">
+        <c:if test="${empty missing}"><span class="am-tag ok">hotovo</span></c:if>
+        <c:forEach var="m" items="${missing}"><a class="am-tag miss" href="#${m.contains('text') ? 'texty' : m.contains('YouTube') ? 'videa' : 'zaklad'}">${m}</a></c:forEach>
+        <c:if test="${not empty premiere and not premiere.out}"><a class="am-tag" href="#premiere">premiéra ${premiere.when}</a></c:if>
+      </div>
+    </div>
+    <div class="song-top-act">
+      <c:if test="${not empty song.uuid}"><a class="nd-btn" href="<c:out value='${song.publicPath}'/>" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Otevřít na webu</a></c:if>
+      <c:if test="${not empty publicSongUrl}">
+        <code id="song-share-url" hidden><c:out value="${publicSongUrl}"/></code>
+        <button type="button" id="song-share-copy" class="nd-btn"><i class="fa-regular fa-copy" aria-hidden="true"></i> Kopírovat odkaz</button>
+        <span id="song-share-copied" class="song-uuid-copied" role="status" hidden>Zkopírováno</span>
+      </c:if>
     </div>
   </header>
 
-  <%-- všechno o písni na jednom místě, rozdělené do záložek (přepínání: skript dole, adresa #texty apod.) --%>
   <nav class="song-tabs" role="tablist" aria-label="Části písně">
-    <button type="button" role="tab" data-tab="zaklad"><i class="fa-solid fa-music" aria-hidden="true"></i> Základ</button>
-    <button type="button" role="tab" data-tab="texty"><i class="fa-solid fa-align-left" aria-hidden="true"></i> Texty</button>
-    <button type="button" role="tab" data-tab="obrazky"><i class="fa-regular fa-image" aria-hidden="true"></i> Obrázky</button>
-    <button type="button" role="tab" data-tab="videa"><i class="fa-brands fa-youtube" aria-hidden="true"></i> Videa</button>
+    <button type="button" role="tab" data-tab="zaklad" aria-controls="zaklad">Základ</button>
+    <button type="button" role="tab" data-tab="texty" aria-controls="texty">Texty</button>
+    <button type="button" role="tab" data-tab="obrazky" aria-controls="obrazky">Obrázky</button>
+    <button type="button" role="tab" data-tab="videa" aria-controls="videa">Videa</button>
+    <button type="button" role="tab" data-tab="karaoke" aria-controls="karaoke">Karaoke</button>
+    <button type="button" role="tab" data-tab="premiere" aria-controls="premiere">Premiéra</button>
   </nav>
 
-  <div class="song-tab-panel admin-grid song-hub-grid" id="zaklad" role="tabpanel">
-    <!-- Základní údaje -->
-    <section class="admin-card">
+  <%-- ===== Základ ===== --%>
+  <div class="song-tab-panel" id="zaklad" role="tabpanel">
+    <section class="admin-card am-form">
       <h3>Píseň</h3>
       <form method="post" action="/admin/song" class="admin-form">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="save">
-        <label>Název
-          <input name="name" value="<c:out value='${song.name}'/>" required>
-        </label>
-        <label>Rok
-          <input name="year" type="number" min="1900" max="2100" value="${song.year != null ? song.year : ''}">
-        </label>
-        <%-- spolupráce = cizí track, kde hostuju: web ji řadí až za moje skladby (Hudba a Texty ji mají v části Spolupráce) --%>
-        <input type="hidden" name="collab_form" value="1">
-        <label class="admin-check"><input type="checkbox" name="collab" value="1" ${song.collab ? 'checked' : ''}> Spolupráce – cizí track, kde hostuju</label>
-        <p class="text-dim">Spolupráce se na webu ukazují až za mými skladbami a nikdy nejsou na úvodu jako „Nový song“.</p>
-        <button type="submit">Uložit</button>
-      </form>
-    </section>
-
-
-    <!-- Streaming IDs -->
-    <section class="admin-card">
-      <h3>Streaming</h3>
-      <form method="post" action="/admin/song" class="admin-form">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="save">
-        <input type="hidden" name="name" value="<c:out value='${song.name}'/>">
-        <input type="hidden" name="year" value="${song.year != null ? song.year : ''}">
-        <label>Apple Music ID
-          <input name="apple_music_id" value="<c:out value='${song.appleMusicId}'/>" placeholder="např. 1234567890">
-        </label>
-        <c:if test="${not empty song.appleMusicId}">
-          <p><a href="https://music.apple.com/song/<c:out value='${song.appleMusicId}'/>" target="_blank" rel="noopener">Otevřít v Apple Music ↗</a></p>
-        </c:if>
-        <label>Spotify track ID
-          <input name="spotify_id" value="<c:out value='${song.spotifyId}'/>" placeholder="např. 4iV5W9uYEdYUVa79Axb7Rh">
-        </label>
-        <c:if test="${not empty song.spotifyId}">
-          <p><a href="https://open.spotify.com/track/<c:out value='${song.spotifyId}'/>" target="_blank" rel="noopener">Otevřít ve Spotify ↗</a></p>
-        </c:if>
-        <button type="submit">Uložit streaming ID</button>
-      </form>
-    </section>
-
-
-    <!-- Premiéra: datum a čas, kdy píseň nebo video vyjde – na webu odpočet (úvod, stránka písně) -->
-    <section class="admin-card" id="premiere">
-      <h3><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Premiéra</h3>
-      <p class="text-dim">Na úvodu i u písně poběží odpočet, po premiéře se 3 dny ukazuje „Venku!“. Čas je pražský.</p>
-      <c:if test="${not empty premiere}">
-        <p class="premiere-state">${premiere.out ? 'Vyšlo' : 'Naplánováno'}: <b>${premiere.when}</b> · ${premiere.kind == 'song' ? 'nový song' : 'nové video'}</p>
-      </c:if>
-      <form method="post" action="/admin/song" class="admin-form">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="save_release">
-        <label>Kdy
-          <input type="datetime-local" name="release_at" value="${empty premiere ? '' : premiere.localInput}" required>
-        </label>
-        <label>Co vychází
-          <select name="release_kind">
-            <option value="clip" ${(empty premiere and not empty videos) or premiere.kind == 'clip' ? 'selected' : ''}>Nové video</option>
-            <option value="song" ${(empty premiere and empty videos) or premiere.kind == 'song' ? 'selected' : ''}>Nový song (zatím bez videa)</option>
-          </select>
-        </label>
-        <button type="submit">Uložit premiéru</button>
-      </form>
-      <%-- Neveřejné video z YouTube: do premiéry je uložené jen tady (songs.premiere_video_id), žádná veřejná stránka ani API ho nevidí.
-           V čas premiéry ho server sám přidá k písni (job/PremiereJob). Jinde (Přidat track, ruční formulář) ho před premiérou nepřidávej –
-           web by ho stejně odmítl. --%>
-      <form method="post" action="/admin/song" class="admin-form premiere-video">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="premiere_video">
-        <label>Video k premiéře (neveřejné na YouTube)
-          <input type="text" name="youtube" value="<c:out value='${premiereVideo}'/>" placeholder="https://youtu.be/…" autocomplete="off">
-        </label>
-        <p class="text-dim">Na YouTube nahraj jako <b>Neveřejné</b> a zapni <b>Povolit vkládání</b>. Do premiéry ho uvidíš jen tady; v čas premiéry se samo objeví u písně, v Hudbě i v Novinkách. Prázdné pole = odebrat.</p>
-        <button type="submit">Uložit video</button>
-      </form>
-      <c:if test="${not empty premiereVideo}">
-        <p class="premiere-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Čeká na premiéru – vidíš ho jen ty:</p>
-        <div class="premiere-preview"><iframe src="https://www.youtube-nocookie.com/embed/<c:out value='${premiereVideo}'/>" title="Náhled videa k premiéře" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>
-      </c:if>
-      <%-- NOUZOVÉ VYPÍNAČE kinosálu (service/PremiereLive, app_settings premiere_off_*): platí pro všechny diváky do pár
-           vteřin; odpočet, sál a klip běží vždy dál. Nouzový režim = vypnout všechno najednou. --%>
-      <c:if test="${not empty premiere}">
-        <div class="premiere-switches" id="premiere-vypinace">
-          <h4><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Nouzové vypínače sálu</h4>
-          <p class="text-dim">Když se něco pokazí nebo je chat zahlcený. Platí pro všechny diváky do pár vteřin. Odpočet, sál a klip běží vždy dál.</p>
-          <c:forEach var="sw" items="${premiereOff}">
-            <form method="post" action="/admin/song" class="admin-inline-form">
-              <input type="hidden" name="csrf" value="${csrf}">
-              <input type="hidden" name="id" value="${song.id}">
-              <input type="hidden" name="action" value="premiere_switch">
-              <input type="hidden" name="co" value="${sw.key}">
-              <input type="hidden" name="vyp" value="${sw.value ? '0' : '1'}">
-              <span>${sw.key == 'chat' ? 'Chat' : sw.key == 'reakce' ? 'Smajlíci a vlna' : sw.key == 'efekty' ? 'Efekty (vlna, létání)' : 'Kvíz'}:
-                <b>${sw.value ? 'VYPNUTO' : 'zapnuto'}</b></span>
-              <button type="submit" class="${sw.value ? '' : 'btn-delete'}">${sw.value ? 'Zapnout' : 'Vypnout'}</button>
-            </form>
-          </c:forEach>
-          <form method="post" action="/admin/song" class="admin-inline-form">
-            <input type="hidden" name="csrf" value="${csrf}">
-            <input type="hidden" name="id" value="${song.id}">
-            <input type="hidden" name="action" value="premiere_switch">
-            <input type="hidden" name="co" value="vse">
-            <button type="submit" name="vyp" value="1" class="btn-delete"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Nouzový režim (vypnout vše)</button>
-            <button type="submit" name="vyp" value="0">Vše zapnout</button>
-          </form>
-        </div>
-      </c:if>
-      <c:if test="${not empty premiere}">
-        <form method="post" action="/admin/song" class="admin-inline-form">
           <input type="hidden" name="csrf" value="${csrf}">
           <input type="hidden" name="id" value="${song.id}">
-          <input type="hidden" name="action" value="clear_release">
-          <button type="submit" class="btn-delete"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Zrušit premiéru</button>
-        </form>
-      </c:if>
+          <input type="hidden" name="action" value="save">
+        <div class="song-two">
+          <label>Název
+            <input name="name" value="<c:out value='${song.name}'/>" required>
+          </label>
+          <label>Rok
+            <input name="year" type="number" min="1900" max="2100" value="${song.year != null ? song.year : ''}">
+          </label>
+        </div>
+        <%-- spolupráce = cizí track, kde hostuju: web ji řadí až za moje skladby (Hudba a Texty ji mají v části Spolupráce) --%>
+        <input type="hidden" name="collab_form" value="1">
+        <label class="admin-check"><input type="checkbox" name="collab" value="1" ${song.collab ? 'checked' : ''}> Spolupráce (cizí track, kde hostuju)</label>
+        <p class="am-note">Spolupráce se na webu ukazují až za mými skladbami a nikdy nejsou na úvodu jako „Nový song“.</p>
+        <div class="song-half">
+          <label>Spotify <small>odkaz na skladbu nebo její ID</small>
+            <input name="spotify_id" value="<c:out value='${song.spotifyId}'/>" placeholder="https://open.spotify.com/track/…" autocomplete="off">
+          </label>
+          <label>Apple Music <small>odkaz na skladbu nebo její ID</small>
+            <input name="apple_music_id" value="<c:out value='${song.appleMusicId}'/>" placeholder="https://music.apple.com/…" autocomplete="off">
+          </label>
+        </div>
+        <c:if test="${not empty song.spotifyId or not empty song.appleMusicId}">
+          <p class="song-links">Vyzkoušet uložené:
+            <c:if test="${not empty song.spotifyId}"><a href="https://open.spotify.com/track/<c:out value='${song.spotifyId}'/>" target="_blank" rel="noopener">Spotify ↗</a></c:if>
+            <c:if test="${not empty song.appleMusicId}"><a href="https://music.apple.com/song/<c:out value='${song.appleMusicId}'/>" target="_blank" rel="noopener">Apple Music ↗</a></c:if>
+          </p>
+        </c:if>
+        <div class="am-formend"><button type="submit" class="nd-btn main">Uložit</button></div>
+      </form>
     </section>
-  </div>
-  <%-- the song off the site – only once it has no lyrics (the text is deleted on its own, never with the song by
-       mistake); its clips stay as clips without a song --%>
-  <section class="admin-card admin-danger song-tab-extra" data-for="zaklad">
-    <h3><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat píseň</h3>
-    <c:choose>
-      <c:when test="${lyricLangs > 0}">
-        <p class="text-dim">Píseň <b><c:out value="${song.name}"/></b> má text (jazyků: ${lyricLangs}). Aby se nesmazal omylem, smaž ho nejdřív
-          v záložce <a href="#texty">Texty</a> (Smazat text u každého jazyka). Videa smažeš v záložce <a href="#videa">Videa</a>.</p>
-      </c:when>
-      <c:otherwise>
-        <p class="text-dim">Smaže píseň <b><c:out value="${song.name}"/></b>. Text nemá. Její videa zůstanou jako videa bez písně – když mají zmizet taky, smaž je předtím v záložce Videa.</p>
-        <form method="post" action="/admin/song" class="admin-reset">
+
+    <%-- poznámka a citáty se dál upravují na svých stránkách, tady je vidět, co píseň má --%>
+    <h3 class="am-sub">Poznámka a citáty</h3>
+    <div class="am-list song-list">
+      <article class="am-row">
+        <span class="am-thumb"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
+        <a class="am-main" href="/admin/notes?song=${song.id}">
+          <b>Poznámka</b>
+          <c:choose>
+            <c:when test="${empty songNote}"><small>Žádná. Krátký vzkaz pod fotkou nebo videem, třeba „Videoklip už brzy“.</small></c:when>
+            <c:otherwise><small><c:out value="${songNote.textCs}"/></small>
+              <span class="am-tags"><span class="am-tag${songNote.expired ? '' : ' ok'}">${songNote.expired ? 'už neplatí' : 'na webu'}</span></span></c:otherwise>
+          </c:choose>
+        </a>
+        <span class="am-act"><i class="fa-solid fa-${empty songNote ? 'plus' : 'pen'}" aria-hidden="true"></i></span>
+      </article>
+      <c:forEach var="q" items="${songQuotes}">
+      <article class="am-row">
+        <span class="am-thumb"><i class="fa-solid fa-quote-left" aria-hidden="true"></i></span>
+        <a class="am-main" href="/admin/quotes?edit=${q.id}"><b><c:out value="${q.line1}"/></b><small><c:out value="${q.line2}"/></small></a>
+        <span class="am-act"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+      </article>
+      </c:forEach>
+      <article class="am-row">
+        <span class="am-thumb"><i class="fa-solid fa-quote-left" aria-hidden="true"></i></span>
+        <a class="am-main" href="/admin/quotes?new=1&amp;song=${song.id}"><b>Přidat citát</b><small>Dva řádky z textu, které se střídají na úvodu.</small></a>
+        <span class="am-act"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
+      </article>
+    </div>
+
+    <%-- technické údaje (pro mě / pro bratra): schované, ať nepletou --%>
+    <details class="admin-card am-form song-fold">
+      <summary>Technické údaje</summary>
+      <p class="song-uuid-row">
+        <span class="text-dim">UUID</span>
+        <code id="song-uuid" class="song-uuid"><c:out value="${song.uuid}"/></code>
+        <button type="button" id="song-uuid-copy" class="am-ib" title="Kopírovat UUID" aria-label="Kopírovat UUID"><i class="fa-regular fa-copy"></i></button>
+        <span id="song-uuid-copied" class="song-uuid-copied" role="status" hidden>Zkopírováno</span>
+        <span class="text-dim">Číslo v databázi: ${song.id}</span>
+      </p>
+    </details>
+
+    <%-- smazání písně: až když nemá text (ten se maže zvlášť, aby nezmizel omylem); její videa zůstanou bez písně --%>
+    <section class="admin-card am-form admin-danger">
+      <h3>Smazat píseň</h3>
+      <c:choose>
+        <c:when test="${lyricLangs > 0}">
+          <p class="am-note">Píseň má text (počet jazyků: ${lyricLangs}). Aby nezmizel omylem, smaž ho nejdřív v záložce <a href="#texty">Texty</a>, u každého jazyka zvlášť. Videa smažeš v záložce <a href="#videa">Videa</a>.</p>
+        </c:when>
+        <c:otherwise>
+          <p class="am-note">Smaže píseň <b><c:out value="${song.name}"/></b>. Její videa zůstanou na webu jako videa bez písně. Když mají zmizet taky, smaž je předtím v záložce <a href="#videa">Videa</a>.</p>
+          <form method="post" action="/admin/song" class="admin-form">
           <input type="hidden" name="csrf" value="${csrf}">
           <input type="hidden" name="id" value="${song.id}">
           <input type="hidden" name="action" value="delete_song">
-          <label class="checkbox-label"><input type="checkbox" name="confirm" value="ANO" required> Opravdu smazat tuhle píseň</label>
-          <button type="submit" class="btn-delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat píseň</button>
-        </form>
-      </c:otherwise>
-    </c:choose>
-  </section>
+            <label class="admin-check"><input type="checkbox" name="confirm" value="ANO" required> Opravdu smazat tuhle píseň</label>
+            <div class="am-formend"><button type="submit" class="nd-btn del"><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat píseň</button></div>
+          </form>
+        </c:otherwise>
+      </c:choose>
+    </section>
+  </div>
 
-  <div class="song-tab-panel admin-grid song-hub-grid" id="texty" role="tabpanel" hidden>
-    <!-- Texty + SEO per language -->
-    <section class="admin-card admin-card-wide">
+  <%-- ===== Texty ===== --%>
+  <div class="song-tab-panel" id="texty" role="tabpanel" hidden>
+    <section class="admin-card am-form">
       <h3>Texty a překlady</h3>
-      <p class="text-dim">
-        Text v každém jazyce zvlášť.
-        <c:choose>
-          <c:when test="${translatorReady}">Automatický překlad: <strong><c:out value="${translatorName}"/></strong>.</c:when>
-          <c:otherwise>Automatický překlad není zapnutý – překlady píšeme ručně.</c:otherwise>
-        </c:choose>
-      </p>
-      <div class="locale-tabs" id="locale-tabs">
+      <div class="am-chips locale-tabs" id="locale-tabs" role="group" aria-label="Jazyk textu">
         <c:forEach var="lang" items="${langs}">
-          <button type="button" class="locale-tab${param.tab == lang || (empty param.tab && lang == 'cs') ? ' active' : ''}" data-lang="${lang}">${lang}</button>
+          <c:set var="langOn" value="${param.tab == lang || (empty param.tab && lang == 'cs')}"/>
+          <button type="button" class="locale-tab${langOn ? ' on' : ''}" data-lang="${lang}" aria-pressed="${langOn}">${lang == 'cs' ? 'Čeština' : lang == 'en' ? 'Angličtina' : lang == 'de' ? 'Němčina' : lang == 'uk' ? 'Ukrajinština' : 'Vietnamština'}<c:if test="${empty locales[lang].words}"> <span class="locale-miss">chybí</span></c:if></button>
         </c:forEach>
       </div>
       <c:forEach var="lang" items="${langs}">
         <c:set var="loc" value="${locales[lang]}"/>
+        <c:set var="songUrl" value="/${lang}/song/${empty loc.seoSlug ? song.uuid : loc.seoSlug}"/>
         <div class="locale-panel${param.tab == lang || (empty param.tab && lang == 'cs') ? '' : ' hidden'}" data-panel="${lang}">
+          <c:if test="${lang != 'cs' and translatorReady}">
+            <form method="post" action="/admin/song" class="translate-form song-line">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="translate_locale">
+              <input type="hidden" name="lang" value="${lang}">
+              <button type="submit" class="nd-btn">Přeložit z češtiny (<c:out value="${translatorName}"/>)</button>
+              <label class="admin-check"><input type="checkbox" name="overwrite" value="1"> přepsat, co už tu je</label>
+            </form>
+          </c:if>
           <form method="post" action="/admin/song" class="admin-form">
-            <input type="hidden" name="csrf" value="${csrf}">
-            <input type="hidden" name="id" value="${song.id}">
-            <input type="hidden" name="action" value="save_locale">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="save_locale">
             <input type="hidden" name="lang" value="${lang}">
-            <label>Text (${lang})
-              <textarea name="words" rows="12"><c:out value="${loc.words}"/></textarea>
+            <label>Text písně
+              <textarea name="words" rows="16" lang="${lang}"><c:out value="${loc.words}"/></textarea>
             </label>
-            <label>Krátká adresa písně (${lang}) – nepovinné
-              <input name="seo_slug" value="<c:out value='${loc.seoSlug}'/>"
-                     pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="120"
-                     placeholder="napr. musis-odejit" autocomplete="off">
+            <label>Krátká adresa <small>nepovinné, jen malá písmena bez háčků, číslice a pomlčky</small>
+              <input name="seo_slug" value="<c:out value='${loc.seoSlug}'/>" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="120" placeholder="musis-odejit" autocomplete="off">
             </label>
-            <p class="text-dim">
-              Veřejná URL:
-              <code>/<c:out value="${lang}"/>/song/<c:out value="${empty loc.seoSlug ? song.uuid : loc.seoSlug}"/></code>
-              · <a href="/<c:out value='${lang}'/>/song/<c:out value='${empty loc.seoSlug ? song.uuid : loc.seoSlug}'/>" target="_blank" rel="noopener">otevřít ↗</a>
-            </p>
-            <label>Popis pro Google (nepovinné, max 320 znaků)
-              <textarea name="meta_description" rows="3" maxlength="320"><c:out value="${loc.metaDescription}"/></textarea>
+            <p class="song-links"><a href="<c:out value='${songUrl}'/>" target="_blank" rel="noopener"><c:out value="${songUrl}"/> ↗</a></p>
+            <label>Popis pro Google <small>nepovinné, nejvýš 320 znaků</small>
+              <textarea name="meta_description" rows="3" maxlength="320" lang="${lang}"><c:out value="${loc.metaDescription}"/></textarea>
             </label>
-            <div class="admin-inline-form">
-              <button type="submit">Uložit ${lang}</button>
-            </div>
+            <div class="am-formend"><button type="submit" class="nd-btn main">Uložit text</button></div>
           </form>
           <%-- smazat text v tomhle jazyce (i s komentáři pod ním); 30 dní ho jde vrátit z Koše --%>
           <c:if test="${not empty loc.words}">
-            <form method="post" action="/admin/song" class="admin-inline-form lyrics-delete" onsubmit="return confirm('Smazat text ${lang} i s komentáři? 30 dní ho najdeš v Koši.');">
-              <input type="hidden" name="csrf" value="${csrf}">
-              <input type="hidden" name="id" value="${song.id}">
-              <input type="hidden" name="action" value="delete_text">
+            <form method="post" action="/admin/song" class="lyrics-delete" onsubmit="return confirm('Smazat text ${lang} i s komentáři? 30 dní ho najdeš v Koši.');">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="delete_text">
               <input type="hidden" name="lang" value="${lang}">
-              <button type="submit" class="btn-delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat text (${lang})</button>
-            </form>
-          </c:if>
-          <c:if test="${lang != 'cs' and translatorReady}">
-            <form method="post" action="/admin/song" class="admin-form admin-inline-form translate-form">
-              <input type="hidden" name="csrf" value="${csrf}">
-              <input type="hidden" name="id" value="${song.id}">
-              <input type="hidden" name="action" value="translate_locale">
-              <input type="hidden" name="lang" value="${lang}">
-              <button type="submit" ${translatorReady ? '' : 'disabled'}>
-                Přeložit z CS (<c:out value="${translatorName}"/>)
-              </button>
-              <label class="inline-check">
-                <input type="checkbox" name="overwrite" value="1"> přepsat existující text
-              </label>
+              <button type="submit" class="nd-btn del"><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat text v tomhle jazyce</button>
             </form>
           </c:if>
         </div>
       </c:forEach>
+      <c:if test="${not translatorReady}"><p class="am-note song-foot">Automatický překlad není zapnutý, překlady píšeme ručně.</p></c:if>
     </section>
 
-    <!-- „Hledáme pomoc s textem“: karta pod textem žádá návštěvníky o chybějící kus (Kevin na ni upozorní) -->
-    <section class="admin-card admin-card-wide" id="lyric-help">
-      <h3>Hledáme pomoc s textem</h3>
-      <p class="text-dim">Když v textu chybí kus (třeba cizí jazyk hostů), zapni to: pod textem písně se objeví karta, kam
-        to návštěvníci můžou napsat, a Kevin je na ni upozorní. Co pošlou, uvidíš jen tady – na web nic nejde samo.</p>
-      <form method="post" action="/admin/song" class="admin-form help-form">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="save_help">
+    <%-- „Hledáme pomoc s textem“: karta pod textem žádá návštěvníky o chybějící kus (Kevin na ni upozorní).
+         Otevřené, jen když je výzva zapnutá nebo něco přišlo; jinak se rozbalí ťuknutím. --%>
+    <details class="admin-card am-form song-fold" id="lyric-help"${helpOn or not empty helpSent ? ' open' : ''}>
+      <summary>Hledáme pomoc s textem <span class="am-tag${helpOn ? ' ok' : ''}">${helpOn ? 'zapnuto' : 'vypnuto'}</span><c:if test="${not empty helpSent}"> <span class="am-tag miss">poslané texty: ${helpSent.size()}</span></c:if></summary>
+      <p class="am-note">Když v textu chybí kus (třeba cizí jazyk hostů), objeví se pod písní karta, kam ho návštěvníci můžou napsat. Kevin na ni upozorní. Co pošlou, uvidíš jen tady, na web nic nejde samo.</p>
+      <form method="post" action="/admin/song" class="admin-form">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="save_help">
         <label class="admin-check"><input type="checkbox" name="help_on" value="on" ${helpOn ? 'checked' : ''}> Zobrazit výzvu u písně</label>
-        <label>Jazyk chybějící části
-          <select name="help_lang">
-            <c:forEach var="hl" items="${['es','en','de','fr','it','pt','pl','sk','uk','ru','vi']}">
-              <option value="${hl}" ${hl == helpLangCode ? 'selected' : ''}>${hl}</option>
-            </c:forEach>
-          </select>
-        </label>
-        <label>Ve videu od (min:s)
-          <input name="help_from" value="<c:out value='${helpFromText}'/>" placeholder="např. 2:15" inputmode="numeric">
-        </label>
-        <button type="submit">Uložit</button>
+        <div class="song-half">
+          <label>Jazyk chybějící části
+            <select name="help_lang">
+              <c:forEach var="hl" items="${['es','en','de','fr','it','pt','pl','sk','uk','ru','vi']}">
+                <option value="${hl}" ${hl == helpLangCode ? 'selected' : ''}>${hl}</option>
+              </c:forEach>
+            </select>
+          </label>
+          <label>Ve videu od <small>minuty:sekundy</small>
+            <input name="help_from" value="<c:out value='${helpFromText}'/>" placeholder="2:15" inputmode="numeric">
+          </label>
+        </div>
+        <div class="am-formend"><button type="submit" class="nd-btn main">Uložit výzvu</button></div>
       </form>
-      <h4>Co návštěvníci poslali (${helpSent.size()})</h4>
-      <c:if test="${empty helpSent}"><p class="text-dim">Zatím nic.</p></c:if>
+      <h4>Co návštěvníci poslali</h4>
+      <c:if test="${empty helpSent}"><p class="am-none">Zatím nic.</p></c:if>
       <c:forEach var="h" items="${helpSent}">
         <article class="help-sent">
           <p class="help-sent-meta"><c:out value="${empty h.username ? 'Nepřihlášený návštěvník' : h.username}"/> · ${h.when}</p>
           <pre class="help-sent-text"><c:out value="${h.message}"/></pre>
-          <form method="post" action="/admin/song" class="inline-form" onsubmit="return confirm('Smazat tenhle text? (Až ho máš přepsaný do písně.)');">
-            <input type="hidden" name="csrf" value="${csrf}">
-            <input type="hidden" name="id" value="${song.id}">
-            <input type="hidden" name="action" value="delete_help">
+          <form method="post" action="/admin/song" onsubmit="return confirm('Smazat tenhle text? (Až ho máš přepsaný do písně.)');">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="delete_help">
             <input type="hidden" name="help_id" value="${h.id}">
-            <button type="submit" class="btn-delete"><i class="fa-solid fa-trash" aria-hidden="true"></i> Hotovo, smazat</button>
+            <button type="submit" class="nd-btn del"><i class="fa-solid fa-trash" aria-hidden="true"></i> Hotovo, smazat</button>
           </form>
         </article>
       </c:forEach>
-    </section>
-
-
+    </details>
   </div>
 
-  <div class="song-tab-panel admin-grid song-hub-grid" id="obrazky" role="tabpanel" hidden>
-    <%-- Obrázky písně (2026-11): jeden hlavní obrázek pro Hudbu, Texty i ikonku v Karaoke (sloupec songs.disco_image),
-         pod ním doladění posunu zvlášť pro každé místo, dole obrázek pro sdílení odkazu. Přehled všech písní: /admin/disco. --%>
-    <section class="admin-card admin-card-wide" id="disco-art">
-      <h3>Hlavní obrázek písně</h3>
-      <p class="text-dim">Vyber jednou, použije se všude: karta na Hudbě, řádek v Textech a ikonka v Karaoke. Níž ho pro každé místo posuneš a zvětšíš. <a href="/admin/disco">Obrázky všech písní →</a></p>
+  <%-- ===== Obrázky: jeden hlavní obrázek pro Hudbu, Texty i ikonku v Karaoke (sloupec songs.disco_image), pod ním posun
+       zvlášť pro každé místo, dole obrázek pro sdílení odkazu. Přehled všech písní: /admin/disco. ===== --%>
+  <div class="song-tab-panel" id="obrazky" role="tabpanel" hidden>
+    <section class="admin-card song-card" id="disco-art">
+      <h3>Hlavní obrázek</h3>
+      <p class="am-note">Použije se všude: karta na Hudbě, řádek v Textech a ikonka v Karaoke. <a href="/admin/disco">Obrázky všech písní</a></p>
       <form method="post" action="/admin/song" class="disco-src">
         <input type="hidden" name="csrf" value="${csrf}">
         <input type="hidden" name="id" value="${song.id}">
@@ -386,7 +310,7 @@
               <span class="disco-src-img"><img src="<c:out value='${discoImage}'/>" alt="" loading="lazy"></span><span>Vlastní obrázek</span></label>
           </c:if>
         </div>
-        <button type="submit">Použít vybraný</button>
+        <button type="submit" class="nd-btn main">Použít vybraný</button>
       </form>
       <form method="post" action="/admin/songs/preview" enctype="multipart/form-data" class="admin-inline-form disco-upload">
         <input type="hidden" name="csrf" value="${csrf}">
@@ -394,13 +318,13 @@
         <input type="hidden" name="target" value="disco">
         <input type="hidden" name="redirect" value="/admin/song?id=${song.id}">
         <label>Nahrát vlastní fotku (nebo snímek obrazovky z klipu): <input type="file" name="file" accept="image/*" required></label>
-        <button type="submit" class="control-btn">Nahrát</button>
+        <button type="submit" class="nd-btn">Nahrát</button>
       </form>
     </section>
 
-    <section class="admin-card admin-card-wide" id="img-places">
+    <section class="admin-card song-card" id="img-places">
       <h3>Doladění pro každé místo</h3>
-      <p class="text-dim">Obrázek <strong>posuň myší nebo prstem</strong>, <strong>kolečkem nebo posuvníkem</strong> ho zvětšíš. Každé místo se ukládá zvlášť.</p>
+      <p class="am-note">Obrázek posuň myší nebo prstem, kolečkem nebo posuvníkem ho zvětšíš. Každé místo se ukládá zvlášť.</p>
       <div class="img-place-tabs" id="imgPlaceTabs" role="group" aria-label="Místo na webu">
         <button type="button" class="on" data-place="hudba" aria-pressed="true">Hudba <small>karta + ikonka v Karaoke</small></button>
         <button type="button" data-place="texty" aria-pressed="false">Texty <small>řádek v seznamu</small></button>
@@ -426,7 +350,7 @@
               <input type="range" id="posterZoom" min="40" max="300" step="1" value="100">
               <output id="posterZoomOut">100 %</output>
             </label>
-            <button type="button" id="posterCenter" class="control-btn">Na střed</button>
+            <button type="button" id="posterCenter" class="nd-btn">Na střed</button>
           </div>
           <form method="post" action="/admin/song" class="admin-inline-form art-form">
             <input type="hidden" name="csrf" value="${csrf}">
@@ -435,8 +359,8 @@
             <input type="hidden" name="poster_x" id="posterX">
             <input type="hidden" name="poster_y" id="posterY">
             <input type="hidden" name="poster_zoom" id="posterZoomVal">
-            <button type="submit">Uložit posun</button>
-            <button type="submit" name="auto" value="1" class="control-btn">Bez posunu</button>
+            <button type="submit" class="nd-btn main">Uložit posun</button>
+            <button type="submit" name="auto" value="1" class="nd-btn">Bez posunu</button>
             <span class="text-dim">${song.posterZoom != null ? 'Teď: posunuto ručně' : 'Teď: střed obrázku'}</span>
           </form>
         </div>
@@ -472,8 +396,8 @@
               <input type="range" id="artZoom" min="25" max="300" step="1" value="100">
               <output id="artZoomOut">100 %</output>
             </label>
-            <button type="button" id="artWhole" class="control-btn">Celá fotka</button>
-            <button type="button" id="artFill" class="control-btn">Vyplnit řádek</button>
+            <button type="button" id="artWhole" class="nd-btn">Celá fotka</button>
+            <button type="button" id="artFill" class="nd-btn">Vyplnit řádek</button>
           </div>
           <form method="post" action="/admin/song" class="admin-inline-form art-form" id="artForm">
             <input type="hidden" name="csrf" value="${csrf}">
@@ -482,8 +406,8 @@
             <input type="hidden" name="art_x" id="artX">
             <input type="hidden" name="art_y" id="artY">
             <input type="hidden" name="art_zoom" id="artZoomVal">
-            <button type="submit">Uložit</button>
-            <button type="submit" name="auto" value="1" class="control-btn">Vrátit automaticky</button>
+            <button type="submit" class="nd-btn main">Uložit posun</button>
+            <button type="submit" name="auto" value="1" class="nd-btn">Vrátit automaticky</button>
             <span class="text-dim">${song.artZoom != null ? 'Teď: nastaveno ručně' : 'Teď: automaticky'}</span>
           </form>
         </c:otherwise>
@@ -505,15 +429,9 @@
       </script>
     </section>
 
-    <!-- Náhled / OG -->
-    <section class="admin-card admin-card-wide" id="share-art">
+    <section class="admin-card song-card" id="share-art">
       <h3>Obrázek pro sdílení odkazu</h3>
-      <p class="text-dim">Ukáže se, když někdo pošle odkaz na píseň (Facebook, WhatsApp), a u písně bez klipu. Na šířku 16:9, max. 20&nbsp;MB.</p>
-      <c:if test="${param.msg == 'too_large'}"><p class="admin-error">Soubor je příliš velký (max. 20&nbsp;MB).</p></c:if>
-      <c:if test="${param.msg == 'invalid_image'}"><p class="admin-error">Soubor není platný obrázek.</p></c:if>
-      <c:if test="${param.msg == 'no_file'}"><p class="admin-error">Nebyl vybrán žádný soubor.</p></c:if>
-      <c:if test="${param.msg == 'csrf'}"><p class="admin-error">Relace vypršela — obnov stránku a zkus znovu.</p></c:if>
-
+      <p class="am-note">Ukáže se, když někdo pošle odkaz na píseň (Facebook, WhatsApp), a u písně bez videa. Na šířku 16:9, nejvýš 20&nbsp;MB.</p>
       <div class="song-preview-toolbar">
         <label class="song-preview-upload">
           <input id="song-preview-input" type="file" accept="image/jpeg,image/png,image/webp">
@@ -525,7 +443,7 @@
             <input type="hidden" name="song_id" value="${song.id}">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="redirect" value="/admin/song?uuid=${song.uuid}">
-            <button type="submit" class="btn-delete" onclick="return confirm('Smazat náhled?')">Smazat náhled</button>
+            <button type="submit" class="nd-btn del" onclick="return confirm('Smazat náhled?')">Smazat náhled</button>
           </form>
         </c:if>
       </div>
@@ -542,12 +460,12 @@
           </c:otherwise>
         </c:choose>
         <div class="song-cropper-btns">
-          <button type="button" id="song-zoom-out" class="control-btn" title="Oddálit"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
-          <button type="button" id="song-zoom-in" class="control-btn" title="Přiblížit"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
-          <button type="button" id="song-rotate-left" class="control-btn" title="Otočit vlevo"><i class="fa-solid fa-rotate-left"></i></button>
-          <button type="button" id="song-rotate-right" class="control-btn" title="Otočit vpravo"><i class="fa-solid fa-rotate-right"></i></button>
-          <button type="button" id="song-crop-reset" class="control-btn" title="Obnovit uložený">Obnovit</button>
-          <button type="button" id="song-crop-save" class="control-btn control-btn-primary">Uložit náhled</button>
+          <button type="button" id="song-zoom-out" class="am-ib" title="Oddálit" aria-label="Oddálit"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+          <button type="button" id="song-zoom-in" class="am-ib" title="Přiblížit" aria-label="Přiblížit"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+          <button type="button" id="song-rotate-left" class="am-ib" title="Otočit vlevo" aria-label="Otočit vlevo"><i class="fa-solid fa-rotate-left"></i></button>
+          <button type="button" id="song-rotate-right" class="am-ib" title="Otočit vpravo" aria-label="Otočit vpravo"><i class="fa-solid fa-rotate-right"></i></button>
+          <button type="button" id="song-crop-reset" class="nd-btn" title="Obnovit uložený">Obnovit</button>
+          <button type="button" id="song-crop-save" class="nd-btn main">Uložit náhled</button>
         </div>
         <p id="song-crop-status" class="text-dim" hidden></p>
       </div>
@@ -558,75 +476,166 @@
         <input type="hidden" name="redirect" value="/admin/song?uuid=${song.uuid}">
       </form>
     </section>
-
   </div>
 
-  <div class="song-tab-panel admin-grid song-hub-grid" id="videa" role="tabpanel" hidden>
-    <!-- YouTube -->
-    <section class="admin-card admin-card-wide">
-      <h3><i class="fab fa-youtube icon-youtube"></i> YouTube videa</h3>
-      <c:choose>
-        <c:when test="${empty videos}">
-          <p class="text-dim">Žádné napojené video.</p>
-        </c:when>
-        <c:otherwise>
-          <table class="admin-table">
-            <thead>
-              <tr><th></th><th>Název</th><th>YouTube ID</th><th></th></tr>
-            </thead>
-            <tbody>
-              <c:forEach var="v" items="${videos}">
-                <tr>
-                  <td>
-                    <img class="song-preview-thumb" src="/yt-thumb/<c:out value='${v.youtubeId}'/>/mqdefault.jpg" alt="">
-                  </td>
-                  <td><c:out value="${v.title}"/></td>
-                  <td>
-                    <a href="https://www.youtube.com/watch?v=<c:out value='${v.youtubeId}'/>" target="_blank" rel="noopener">
-                      <c:out value="${v.youtubeId}"/>
-                    </a>
-                  </td>
-                  <td>
-                    <form method="post" action="/admin/song" class="inline-form">
-                      <input type="hidden" name="csrf" value="${csrf}">
-                      <input type="hidden" name="id" value="${song.id}">
-                      <input type="hidden" name="action" value="unlink_video">
-                      <input type="hidden" name="youtube_id" value="<c:out value='${v.youtubeId}'/>">
-                      <button type="submit" class="btn-delete" onclick="return confirm('Odpojit video od této písně?')">Odpojit</button>
-                    </form>
-                    <form method="post" action="/admin/song" class="inline-form">
-                      <input type="hidden" name="csrf" value="${csrf}">
-                      <input type="hidden" name="id" value="${song.id}">
-                      <input type="hidden" name="action" value="delete_video">
-                      <input type="hidden" name="youtube_id" value="<c:out value='${v.youtubeId}'/>">
-                      <button type="submit" class="btn-delete" onclick="return confirm('Smazat tohle video z celého webu? Synchronizace z YouTube ho už nevrátí.')"><i class="fa-solid fa-trash" aria-hidden="true"></i> Smazat video</button>
-                    </form>
-                  </td>
-                </tr>
-              </c:forEach>
-            </tbody>
-          </table>
-        </c:otherwise>
-      </c:choose>
-
-      <h4>Napojit video</h4>
-      <form method="post" action="/admin/song" class="admin-form admin-form-row">
-        <input type="hidden" name="csrf" value="${csrf}">
-        <input type="hidden" name="id" value="${song.id}">
-        <input type="hidden" name="action" value="link_video">
-        <label>YouTube ID nebo URL
-          <input name="youtube_id" required placeholder="dQw4w9WgXcQ nebo https://youtu.be/...">
+  <%-- ===== Videa ===== --%>
+  <div class="song-tab-panel" id="videa" role="tabpanel" hidden>
+    <div class="am-list song-list">
+      <c:if test="${empty videos}"><p class="am-none">Píseň zatím nemá žádné video.</p></c:if>
+      <c:forEach var="v" items="${videos}">
+      <article class="am-row am-row-two">
+        <span class="am-thumb"><i class="fa-solid fa-music" aria-hidden="true"></i><img src="/yt-thumb/<c:out value='${v.youtubeId}'/>/mqdefault.jpg" alt="" loading="lazy"></span>
+        <a class="am-main" href="https://www.youtube.com/watch?v=<c:out value='${v.youtubeId}'/>" target="_blank" rel="noopener"><b><c:out value="${v.title}"/></b><small>Přehrát na YouTube ↗</small></a>
+        <span class="am-act">
+          <form method="post" action="/admin/song">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="unlink_video">
+            <input type="hidden" name="youtube_id" value="<c:out value='${v.youtubeId}'/>">
+            <button type="submit" class="nd-btn" onclick="return confirm('Odpojit video od této písně? Na webu zůstane jako video bez písně.')">Odpojit</button>
+          </form>
+          <form method="post" action="/admin/song">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="delete_video">
+            <input type="hidden" name="youtube_id" value="<c:out value='${v.youtubeId}'/>">
+            <button type="submit" class="am-ib del" title="Smazat video" aria-label="Smazat video" onclick="return confirm('Smazat tohle video z celého webu? Synchronizace z YouTube ho už nevrátí.')"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+          </form>
+        </span>
+      </article>
+      </c:forEach>
+    </div>
+    <section class="admin-card am-form">
+      <h3>Přidat video k písni</h3>
+      <form method="post" action="/admin/song" class="admin-form">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="link_video">
+        <label>Odkaz na YouTube
+          <input name="youtube_id" required placeholder="https://youtu.be/…" autocomplete="off">
         </label>
-        <label>Název (volitelné)
-          <input name="title" placeholder="ponechá stávající / ID">
+        <label>Název <small>nepovinné, jinak zůstane ten z YouTube</small>
+          <input name="title" autocomplete="off">
         </label>
-        <button type="submit">Napojit</button>
+        <div class="am-formend"><button type="submit" class="nd-btn main">Přidat video</button></div>
       </form>
     </section>
   </div>
+
+  <%-- ===== Karaoke: stav časů u každého videa písně, ladění je na /admin/karaoke?yt=… ===== --%>
+  <div class="song-tab-panel" id="karaoke" role="tabpanel" hidden>
+    <c:choose>
+      <c:when test="${empty karaoke}">
+        <p class="am-none">Karaoke tahle píseň zatím nemá. Potřebuje video a český text.</p>
+        <div class="am-formend">
+          <c:if test="${empty videos}"><a class="nd-btn" href="#videa">Přidat video</a></c:if>
+          <c:if test="${empty locales['cs'].words}"><a class="nd-btn" href="#texty">Doplnit český text</a></c:if>
+        </div>
+      </c:when>
+      <c:otherwise>
+        <p class="am-note">Časy řádků se počítají samy. Když některý nesedí, doladíš ho ručně a tvoje úprava má vždy přednost.</p>
+        <div class="am-list song-list">
+          <c:forEach var="k" items="${karaoke}">
+          <article class="am-row">
+            <span class="am-thumb"><i class="fa-solid fa-microphone" aria-hidden="true"></i><img src="/yt-thumb/<c:out value='${k.youtubeId}'/>/mqdefault.jpg" alt="" loading="lazy"></span>
+            <a class="am-main" href="/admin/karaoke?yt=<c:out value='${k.youtubeId}'/>"><b><c:out value="${k.title}"/></b><small>Doladit časy řádků</small>
+              <span class="am-tags"><span class="am-tag${k.manual ? ' ok' : k.auto ? '' : ' miss'}">${k.manual ? 'časy doladěné' : k.auto ? 'časy automaticky' : 'časy chybí'}</span></span></a>
+            <span class="am-act"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+          </article>
+          </c:forEach>
+        </div>
+      </c:otherwise>
+    </c:choose>
+  </div>
+
+  <%-- ===== Premiéra: datum a čas, kdy píseň nebo video vyjde – na webu odpočet (úvod, stránka písně) ===== --%>
+  <div class="song-tab-panel" id="premiere" role="tabpanel" hidden>
+    <section class="admin-card am-form">
+      <h3>Kdy to vyjde</h3>
+      <c:if test="${not empty premiere}"><p class="song-state"><span class="am-tag ok">${premiere.out ? 'vyšlo' : 'naplánováno'}</span> <b>${premiere.when}</b> · ${premiere.kind == 'song' ? 'nový song' : 'nové video'}</p></c:if>
+      <p class="am-note">Na úvodu i u písně poběží odpočet, po premiéře se 3&nbsp;dny ukazuje „Venku!“. Čas je pražský.</p>
+      <form method="post" action="/admin/song" class="admin-form">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="save_release">
+        <div class="song-half">
+          <label>Datum a čas
+            <input type="datetime-local" name="release_at" value="${empty premiere ? '' : premiere.localInput}" required>
+          </label>
+          <label>Co vychází
+            <select name="release_kind">
+              <option value="clip" ${(empty premiere and not empty videos) or premiere.kind == 'clip' ? 'selected' : ''}>Nové video</option>
+              <option value="song" ${(empty premiere and empty videos) or premiere.kind == 'song' ? 'selected' : ''}>Nový song (zatím bez videa)</option>
+            </select>
+          </label>
+        </div>
+        <div class="am-formend"><button type="submit" class="nd-btn main">Uložit premiéru</button></div>
+      </form>
+    </section>
+
+    <%-- Neveřejné video z YouTube: do premiéry je uložené jen tady (songs.premiere_video_id), žádná veřejná stránka ani API ho nevidí.
+         V čas premiéry ho server sám přidá k písni (job/PremiereJob). Jinde (Přidat track, ruční formulář) ho před premiérou nepřidávej –
+         web by ho stejně odmítl. --%>
+    <section class="admin-card am-form">
+      <h3>Video k premiéře</h3>
+      <p class="am-note">Na YouTube ho nahraj jako <b>Neveřejné</b> a zapni <b>Povolit vkládání</b>. Do premiéry ho uvidíš jen tady, pak se samo objeví u písně, v Hudbě i v Novinkách.</p>
+      <form method="post" action="/admin/song" class="admin-form">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="premiere_video">
+        <label>Odkaz na YouTube <small>prázdné pole video odebere</small>
+          <input type="text" name="youtube" value="<c:out value='${premiereVideo}'/>" placeholder="https://youtu.be/…" autocomplete="off">
+        </label>
+        <div class="am-formend"><button type="submit" class="nd-btn main">Uložit video</button></div>
+      </form>
+      <c:if test="${not empty premiereVideo}">
+        <p class="song-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Čeká na premiéru, vidíš ho jen ty:</p>
+        <div class="premiere-preview"><iframe src="https://www.youtube-nocookie.com/embed/<c:out value='${premiereVideo}'/>" title="Náhled videa k premiéře" allow="encrypted-media; picture-in-picture; fullscreen" loading="lazy"></iframe></div>
+      </c:if>
+    </section>
+
+    <c:if test="${not empty premiere}">
+    <%-- NOUZOVÉ VYPÍNAČE kinosálu (service/PremiereLive, app_settings premiere_off_*): platí pro všechny diváky do pár
+         vteřin; odpočet, sál a klip běží vždy dál. Nouzový režim = vypnout všechno najednou. --%>
+    <section class="admin-card am-form" id="premiere-vypinace">
+      <h3>Nouzové vypínače sálu</h3>
+      <p class="am-note">Když se něco pokazí nebo je chat zahlcený. Platí pro všechny diváky do pár vteřin. Odpočet, sál a video běží vždy dál.</p>
+      <c:forEach var="sw" items="${premiereOff}">
+        <form method="post" action="/admin/song" class="song-switch">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="premiere_switch">
+          <input type="hidden" name="co" value="${sw.key}">
+          <input type="hidden" name="vyp" value="${sw.value ? '0' : '1'}">
+          <span>${sw.key == 'chat' ? 'Chat' : sw.key == 'reakce' ? 'Smajlíci a vlna' : sw.key == 'efekty' ? 'Efekty (vlna, létání)' : 'Kvíz'}</span>
+          <span class="am-tag${sw.value ? ' miss' : ' ok'}">${sw.value ? 'vypnuto' : 'zapnuto'}</span>
+          <button type="submit" class="nd-btn">${sw.value ? 'Zapnout' : 'Vypnout'}</button>
+        </form>
+      </c:forEach>
+      <form method="post" action="/admin/song" class="am-formend song-foot">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="premiere_switch">
+        <input type="hidden" name="co" value="vse">
+        <button type="submit" name="vyp" value="1" class="nd-btn del"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Vypnout všechno</button>
+        <button type="submit" name="vyp" value="0" class="nd-btn">Zapnout všechno</button>
+      </form>
+    </section>
+    <section class="admin-card am-form admin-danger">
+      <h3>Zrušit premiéru</h3>
+      <p class="am-note">Odpočet zmizí z webu. Píseň ani video se nesmažou.</p>
+      <form method="post" action="/admin/song">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${song.id}">
+          <input type="hidden" name="action" value="clear_release">
+          <button type="submit" class="nd-btn del" onclick="return confirm('Zrušit premiéru?')"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Zrušit premiéru</button>
+      </form>
+    </section>
+    </c:if>
+  </div>
 </main>
 <script>
-// Záložky písně: Základ · Texty · Obrázky · Videa. Která je otevřená, říká adresa (#texty); odkaz na prvek
+// Záložky písně: Základ · Texty · Obrázky · Videa · Karaoke · Premiéra. Která je otevřená, říká adresa (#texty); odkaz na prvek
 // uvnitř záložky (#lyric-help, #row-art…) otevře jeho záložku. Po uložení vrací server hlášku (msg), podle ní
 // se otevře záložka, ve které se pracovalo.
 (function () {
@@ -635,16 +644,19 @@
   var byMsg = { video_linked: 'videa', video_unlinked: 'videa', video_deleted: 'videa', bad_youtube: 'videa',
     text_deleted: 'texty', locale_saved: 'texty', bad_seo_slug: 'texty', seo_slug_taken: 'texty', translated: 'texty',
     no_translator: 'texty', no_cs_source: 'texty', translate_failed: 'texty', help_saved: 'texty', help_deleted: 'texty',
+    release_saved: 'premiere', release_cleared: 'premiere', bad_release: 'premiere', switch_saved: 'premiere',
+    premiere_video_saved: 'premiere', premiere_video_cleared: 'premiere',
     art_saved: 'obrazky', poster_saved: 'obrazky', bad_art: 'obrazky', disco_saved: 'obrazky', preview_saved: 'obrazky',
     preview_deleted: 'obrazky', too_large: 'obrazky', invalid_image: 'obrazky', no_file: 'obrazky' };
   function show(name, push) {
     if (!document.getElementById(name)) name = 'zaklad';
     document.querySelectorAll('.song-tab-panel').forEach(function (p) { p.hidden = p.id !== name; });
-    document.querySelectorAll('.song-tab-extra').forEach(function (p) { p.hidden = p.dataset.for !== name; });
     tabs.forEach(function (t) {
       var on = t.dataset.tab === name;
       t.classList.toggle('on', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
+      // na telefonu je řádek záložek delší než displej: vybraná se posune do záběru (jen do strany, stránka neskočí)
+      if (on) t.parentNode.scrollLeft = t.offsetLeft - (t.parentNode.clientWidth - t.offsetWidth) / 2;
     });
     if (push) history.replaceState(null, '', location.pathname + location.search + '#' + name);
     // editory obrázků si při zobrazení přeměří velikost
@@ -665,6 +677,8 @@
     a.addEventListener('click', function () { setTimeout(function () { show(fromAddress(), false); }, 0); });
   });
   addEventListener('hashchange', function () { show(fromAddress(), false); });
+  // skrytá výzva o pomoc s textem se otevře, když na ni vede odkaz
+  if (location.hash === '#lyric-help') document.getElementById('lyric-help').open = true;
   show(fromAddress(), false);
   var target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (target && !target.classList.contains('song-tab-panel')) target.scrollIntoView();
@@ -702,7 +716,7 @@
   document.querySelectorAll('.locale-tab').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var lang = btn.getAttribute('data-lang');
-      document.querySelectorAll('.locale-tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      document.querySelectorAll('.locale-tab').forEach(function (b) { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', b === btn); });
       document.querySelectorAll('.locale-panel').forEach(function (p) {
         p.classList.toggle('hidden', p.getAttribute('data-panel') !== lang);
       });

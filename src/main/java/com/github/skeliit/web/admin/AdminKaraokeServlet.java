@@ -26,13 +26,19 @@ public class AdminKaraokeServlet extends HttpServlet {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final KaraokeDao dao = new KaraokeDao();
 
+    /** Videa, na která jde zpívat, i s tím, jestli mají automatické časy (seznam Karaoke a záložka Karaoke u písně). */
+    static List<KaraokeClip> clips(jakarta.servlet.ServletContext ctx) throws SQLException, IOException {
+        List<KaraokeClip> clips = new KaraokeDao().clips();
+        for (KaraokeClip k : clips) k.auto = ctx.getResource("/karaoke/" + k.youtubeId + ".json") != null;
+        return clips;
+    }
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) { resp.setStatus(403); return; }
         String yt = req.getParameter("yt");
         try {
-            List<KaraokeClip> clips = dao.clips();
-            for (KaraokeClip k : clips) k.auto = getServletContext().getResource("/karaoke/" + k.youtubeId + ".json") != null;
+            List<KaraokeClip> clips = clips(getServletContext());
             if (yt != null && yt.matches("[A-Za-z0-9_-]{6,20}")) {
                 KaraokeClip clip = clips.stream().filter(k -> k.youtubeId.equals(yt)).findFirst().orElse(null);
                 if (clip == null) { resp.sendError(404); return; }

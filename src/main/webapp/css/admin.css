@@ -77,26 +77,6 @@ body.light .admin-table tr:hover { background: rgba(0,0,0,0.04); }
 .admin-form-row { grid-template-columns: 1fr 1fr auto; align-items: end; }
 @media (max-width: 800px) { .admin-form-row { grid-template-columns: 1fr; } }
 
-.song-hub-head {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  margin: 16px 0 24px;
-}
-.song-hub-cover {
-  width: 120px;
-  height: 68px;
-  object-fit: cover;
-  border-radius: 10px;
-  background: #000;
-  flex-shrink: 0;
-}
-.song-hub-cover-empty {
-  display: grid;
-  place-items: center;
-  opacity: 0.5;
-  border: 1px dashed var(--panel-border);
-}
 .song-uuid-row {
   display: flex;
   flex-wrap: wrap;
@@ -161,18 +141,6 @@ body.light .admin-table tr:hover { background: rgba(0,0,0,0.04); }
   border-color: var(--accent);
   color: var(--accent);
 }
-.locale-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-.locale-tab {
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--text);
-  border-radius: 8px;
-  padding: 6px 12px;
-  cursor: pointer;
-  text-transform: uppercase;
-  font-size: 0.85em;
-}
-.locale-tab.active { border-color: var(--accent); color: var(--accent); }
 .locale-panel.hidden { display: none; }
 .locale-panel textarea { width: 100%; min-height: 8rem; font-family: inherit; }
 .inline-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9em; }
@@ -544,7 +512,6 @@ body.light .play-day, body.light .play-top li { --heat: oklch(calc(.5 + var(--v,
 .lyrics-delete { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--panel-border); }
 
 /* karta „Hledáme pomoc s textem“ u písně: co návštěvníci napsali, každý text s vlastním Smazat */
-.help-form { display: grid; gap: 10px; max-width: 420px; }
 .help-sent { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--field); }
 .help-sent-meta { margin: 0 0 6px; color: var(--text-dim); font-size: var(--fs-small); }
 .help-sent-text { margin: 0 0 10px; white-space: pre-wrap; font-family: var(--font-text); font-size: var(--fs-text); }
@@ -604,28 +571,10 @@ body.is-admin main.admin-page { padding-bottom: 60px; }
 /* seznam Písní: legenda nad tabulkou, chybějící jazyk přeškrtnutý */
 
 /* stránka písně: technické údaje sbalené pod „Pokročilé“, tlačítko na zkopírování odkazu */
-.song-adv { margin-top: 6px; font-size: var(--fs-small); }
-.song-adv > summary { cursor: pointer; color: var(--text-dim); width: max-content; }
-.song-adv > summary:hover { color: var(--accent); }
-.song-adv .song-uuid-row { margin: 8px 0 0; }
-.song-copy-btn { min-height: 30px; padding: 0 12px; font-size: var(--fs-small); }
 /* zaškrtávátko vedle textu, ne roztažené přes celý řádek */
 .admin-form label.admin-check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
 .admin-form label.admin-check input { width: auto; margin: 0; flex: none; }
 
-/* stránka písně: záložky Základ · Texty · Obrázky · Klipy (skleněná lišta, vybraná zlatá) */
-.song-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 16px; padding: 5px; width: max-content; max-width: 100%;
-  border-radius: 999px; border: 1px solid var(--panel-border); background: var(--panel); }
-.song-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--text-dim); font-family: var(--font-body); font-size: var(--fs-card); cursor: pointer; }
-.song-tabs button:hover { color: var(--text); }
-.song-tabs button.on { background: var(--accent); color: var(--accent-ink); }
-.song-tab-panel[hidden], .song-tab-extra[hidden] { display: none !important; }
-.lyrics-delete { margin-top: 10px; }
-@media (max-width: 600px) {
-  .song-tabs { width: 100%; border-radius: 18px; }
-  .song-tabs button { flex: 1 1 40%; justify-content: center; padding: 0 10px; }
-}
 
 /* Texty: přehled, co u písní chybí (zelená = všech 5 jazyků, zlatá = něco chybí, červená = bez textu) */
   border-radius: 10px; background: var(--field); color: var(--text); text-decoration: none; font-family: var(--font-text); font-size: var(--fs-text); font-weight: 300; }
@@ -998,4 +947,46 @@ body.light .am-tag.ok { color: #1e7a45; } body.light .am-tag.miss { background: 
   .am-head .nd-btn { flex: 1 1 100%; }
   .am-search { max-width: none; flex-basis: 100%; }
   .am-row-two > .am-act { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* ---------- Úprava písně (song.jsp): hlavička, šest záložek, vše ostatní ze společných prvků .am-* ---------- */
+.song-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin: 0 0 16px; }
+.song-top-pic { flex: none; width: 88px; height: 88px; border-radius: 14px; }
+.song-top-text { flex: 1 1 240px; min-width: 0; }
+.song-top h2 { margin: 0; font-size: var(--fs-h2); overflow-wrap: anywhere; }
+.song-top p { margin: 2px 0 0; color: var(--text-dim); font: 400 var(--fs-text)/1.4 var(--font-text); }
+.song-top-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+a.am-tag { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; } a.am-tag:hover { text-decoration: underline; }
+.song-tabs { display: flex; gap: 4px; margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--panel-border); position: relative; }
+.song-tabs::-webkit-scrollbar { display: none; }
+.song-tabs button { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--text-dim);
+  font: 400 var(--fs-text)/1 var(--font-body); cursor: pointer; }
+.song-tabs button:hover { background: none; color: var(--text); }
+.song-tabs button.on { border-bottom-color: var(--accent); color: var(--accent); }
+.song-tab-panel[hidden] { display: none !important; }
+.song-list { max-width: 860px; }
+.song-list .am-act > i { width: 42px; color: var(--text-dim); text-align: center; }
+.admin-page .admin-card.song-card { max-width: 860px; margin: 0 0 20px; padding: 20px; }
+.admin-page .song-card h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
+.admin-page .am-form label small { margin-left: 6px; opacity: .8; font-size: var(--fs-small); }
+.song-two, .song-half { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .song-two { grid-template-columns: minmax(0, 1fr) 120px; } .song-half { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.song-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; color: var(--text-dim); font: 400 var(--fs-text)/1.5 var(--font-text); overflow-wrap: anywhere; }
+.song-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; }
+.song-line .admin-check { display: flex; align-items: center; gap: 10px; }
+.song-state { margin: 0 0 10px; font: 400 var(--fs-text)/1.5 var(--font-text); }
+.song-foot { margin-top: 16px; }
+.song-switch { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; border-top: 1px solid var(--panel-border); font: 400 var(--fs-text)/1.3 var(--font-text); }
+.song-switch > span:first-of-type { flex: 1; }
+.song-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font: 400 var(--fs-text)/1.4 var(--font-text); }
+.song-fold > summary::before { content: "+"; width: 16px; color: var(--accent); font-size: 1.2em; text-align: center; } .song-fold[open] > summary::before { content: "–"; }
+.song-fold > summary::-webkit-details-marker { display: none; }
+.song-fold[open] > summary { margin-bottom: 10px; }
+.locale-tabs { margin: 0 0 16px; } .locale-miss { margin-left: 4px; color: #ffb84d; } body.light .locale-miss { color: #8f4d00; }
+.nd-btn.del { color: #ff8a8c; background: none; border-color: rgba(255, 107, 110, .45); } .nd-btn.del:hover { border-color: #ff6b6e; } body.light .nd-btn.del { color: #b3261e; }
+.am-back a + a { margin-left: 16px; }
+@media (max-width: 600px) {
+  .song-top { flex-wrap: wrap; } .song-top-pic { width: 68px; height: 68px; } .song-top-text { flex: 1 1 0; }
+  .song-top-act { flex-basis: 100%; } .song-top-act .nd-btn { flex: 1; padding: 0 10px; }
+  .song-tabs button { padding: 0 12px; }
 }
