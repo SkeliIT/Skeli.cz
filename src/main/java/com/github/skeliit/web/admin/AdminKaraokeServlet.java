@@ -40,6 +40,9 @@ public class AdminKaraokeServlet extends HttpServlet {
                 req.setAttribute("linesJson", JSON.writeValueAsString(clip.lines));
             }
             req.setAttribute("clips", clips);
+            java.util.Map<String, String> byName = new java.util.HashMap<>();   // video zná jen název písně
+            for (com.github.skeliit.model.DiscoPicture p : AdminDiscoServlet.pictures(getServletContext())) if (p.src != null) byName.put(p.name, p.src);
+            req.setAttribute("thumbsByName", byName);
             req.getRequestDispatcher("/WEB-INF/views/admin/karaoke.jsp").forward(req, resp);
         } catch (SQLException e) {
             throw new ServletException(e);

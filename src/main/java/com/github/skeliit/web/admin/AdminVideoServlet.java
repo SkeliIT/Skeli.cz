@@ -90,7 +90,7 @@ public class AdminVideoServlet extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException(e);
         }
-        resp.sendRedirect("/admin/songs?manual=saved#manual");   // zpět k formuláři (rozbalenému) na stránce Písně
+        resp.sendRedirect("/admin/track?manual=saved#manual");   // zpět k formuláři (rozbalenému) na stránce Přidat píseň
     }
 
     private Integer ensureSong(Connection conn, String name, Integer year, String uuid) throws SQLException {

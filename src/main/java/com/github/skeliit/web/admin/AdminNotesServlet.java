@@ -34,6 +34,7 @@ public class AdminNotesServlet extends HttpServlet {
             }
             req.setAttribute("note", edit);
             req.setAttribute("notes", notes.list());
+            req.setAttribute("thumbs", AdminDiscoServlet.thumbs(getServletContext()));
             req.setAttribute("songs", new SongDao().listAll());
         } catch (SQLException e) {
             throw new ServletException(e);

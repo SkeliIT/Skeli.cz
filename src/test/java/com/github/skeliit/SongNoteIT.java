@@ -25,7 +25,7 @@ class SongNoteIT extends UiTestSupport {
         update("INSERT INTO lyrics (song_id, lang, words, score) VALUES (?, 'cs', 'řádek textu', 0)", song);
         String text = "Klip brzy <b>" + uniq() + "</b>";
         try {
-            driver.get(BASE_URL + "/admin/notes");
+            driver.get(BASE_URL + "/admin/notes?new=1");
             waitReady();
             new org.openqa.selenium.support.ui.Select(driver.findElement(By.name("song_id"))).selectByValue(String.valueOf(song));
             driver.findElement(By.name("text_cs")).sendKeys(text);

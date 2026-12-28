@@ -76,6 +76,7 @@ public class AdminLyricsServlet extends HttpServlet {
         try {
             List<SongRow> songs = listSongs();
             req.setAttribute("songs", songs);
+            req.setAttribute("thumbs", AdminDiscoServlet.thumbs(getServletContext()));
             req.setAttribute("videos", listUnlinkedVideos());
             req.setAttribute("lang", lang);
             if (songId != null) {
@@ -136,7 +137,7 @@ public class AdminLyricsServlet extends HttpServlet {
                 String name = req.getParameter("name");
                 Integer year = parseId(req.getParameter("year"));
                 if (name == null || name.isBlank()) {
-                    resp.sendRedirect("/admin/lyrics?error=1");
+                    resp.sendRedirect("/admin/track?msg=bad_name");
                     return;
                 }
                 try (Connection c = Db.get()) {

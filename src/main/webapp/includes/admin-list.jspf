@@ -1,0 +1,27 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Hledání (i bez háčků) a filtr nad seznamem .am-list – stejné pro všechny stránky Hudby v adminu.
+     Řádek .am-row má data-name (v čem se hledá) a data-f (do kterých filtrů patří, slova oddělená mezerou). --%>
+<script>
+(function () {
+  var rows = [].slice.call(document.querySelectorAll('.am-list .am-row')), q = document.getElementById('amSearch');
+  var box = document.getElementById('amFilter'), none = document.getElementById('amNone'), filter = 'all';
+  if (!q) return;
+  function plain(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function fits(r, f) { return f === 'all' || (' ' + (r.dataset.f || '') + ' ').indexOf(' ' + f + ' ') >= 0; }
+  function render() {
+    var text = plain(q.value.trim()), shown = 0;
+    rows.forEach(function (r) { r.hidden = !(fits(r, filter) && plain(r.dataset.name).indexOf(text) >= 0); if (!r.hidden) shown++; });
+    if (none) none.hidden = shown > 0;
+  }
+  q.addEventListener('input', render);
+  if (box) {
+    box.querySelectorAll('[data-f]').forEach(function (b) { b.querySelector('b').textContent = rows.filter(function (r) { return fits(r, b.dataset.f); }).length; });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-f]'); if (!b) return;
+      filter = b.dataset.f;
+      box.querySelectorAll('[data-f]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      render();
+    });
+  }
+})();
+</script>

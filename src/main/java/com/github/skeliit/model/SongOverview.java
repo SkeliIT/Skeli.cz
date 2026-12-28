@@ -35,6 +35,16 @@ public class SongOverview {
     public boolean isCollab() { return collab; }
     /** Má všechno: video, Spotify, Apple Music a text ve všech jazycích (filtr v seznamu Písní); u spolupráce stačí video a texty (cizí track nemám na Spotify ani Apple Music). */
     public boolean isComplete() { return hasVideo && (collab || (isHasSpotify() && isHasApple())) && getLangCount() == SITE_LANGS.length; }
+    /** Co písni chybí, slovem do seznamu Písní (prázdné = hotová); stejná pravidla jako isComplete. */
+    public java.util.List<String> getMissing() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!hasVideo) out.add("chybí YouTube");
+        if (!collab && !isHasSpotify()) out.add("chybí Spotify");
+        if (!collab && !isHasApple()) out.add("chybí Apple Music");
+        int n = getLangCount();
+        if (n == 0) out.add("bez textu"); else if (n < SITE_LANGS.length) out.add("texty " + n + " z " + SITE_LANGS.length);
+        return out;
+    }
     public String getPreviewImageUrl() { return previewImageUrl; }
     public Integer getFirstLyricId() { return firstLyricId; }
     public String getAppleMusicId() { return appleMusicId; }

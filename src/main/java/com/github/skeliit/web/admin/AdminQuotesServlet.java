@@ -29,7 +29,11 @@ public class AdminQuotesServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!isAdmin(req)) { resp.setStatus(403); return; }
         try {
-            req.setAttribute("quotes", quotes.list());
+            java.util.List<com.github.skeliit.model.HomeQuote> all = quotes.list();
+            req.setAttribute("quotes", all);
+            Integer edit = parseInt(req.getParameter("edit"));   // ?edit=ID otevře formulář s tímhle citátem
+            if (edit != null) for (com.github.skeliit.model.HomeQuote q : all) if (q.id == edit) req.setAttribute("edit", q);
+            req.setAttribute("thumbs", AdminDiscoServlet.thumbs(getServletContext()));
             req.setAttribute("songs", songs.listAll());
             req.getRequestDispatcher("/WEB-INF/views/admin/quotes.jsp").forward(req, resp);
         } catch (SQLException e) {

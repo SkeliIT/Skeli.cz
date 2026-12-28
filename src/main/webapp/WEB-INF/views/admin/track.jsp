@@ -4,26 +4,29 @@
 
 <main class="admin-page admin-track-page">
   <%@ include file="/includes/admin-nav.jspf" %>
-  <p class="admin-crumb"><a href="/admin/songs">Písně</a> · <strong>Přidat track z YouTube</strong></p>
-  <h2 class="admin-page-title">Přidat track z YouTube</h2>
-  <p class="text-dim">Vlož odkaz na video. Název, rok a náhled se načtou z YouTube, zkontroluješ je, případně doplníš Spotify, Apple Music a text — a jedním tlačítkem je track na webu.</p>
+  <header class="am-head"><div><h2>Přidat píseň</h2><p>S videem z YouTube, nebo bez něj. Všechno jde později doplnit u písně.</p></div></header>
+  <c:if test="${not empty error}"><p class="admin-flash error"><c:out value="${error}"/></p></c:if>
+  <c:if test="${param.msg == 'bad_youtube'}"><p class="admin-flash error">Tohle nevypadá jako odkaz na YouTube video.</p></c:if>
+  <c:if test="${param.msg == 'bad_name'}"><p class="admin-flash error">Nová píseň potřebuje název.</p></c:if>
+  <c:if test="${param.msg == 'link_taken'}"><p class="admin-flash error">Ten odkaz na Spotify nebo Apple Music už patří jiné písni.</p></c:if>
 
-  <c:if test="${not empty error}"><p class="admin-error"><c:out value="${error}"/></p></c:if>
-  <c:if test="${param.msg == 'bad_youtube'}"><p class="admin-error">Tohle nevypadá jako odkaz na YouTube video.</p></c:if>
-  <c:if test="${param.msg == 'bad_name'}"><p class="admin-error">Nová píseň potřebuje název.</p></c:if>
-  <c:if test="${param.msg == 'link_taken'}"><p class="admin-error">Ten odkaz na Spotify nebo Apple Music už patří jiné písni.</p></c:if>
+  <% if ("saved".equals(request.getParameter("manual"))) { %><p class="admin-flash"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Uloženo.</p><% } %>
 
-  <%-- step 1: the link --%>
-  <form method="get" action="/admin/track" class="admin-card admin-form track-lookup">
+  <%-- krok 1: odkaz --%>
+  <section class="admin-card am-form">
+  <h3>S videem z YouTube</h3>
+  <p class="am-note">Vlož odkaz. Název, rok a obrázek se načtou samy a ty je jen zkontroluješ.</p>
+  <form method="get" action="/admin/track" class="admin-form track-lookup">
     <label>Odkaz na YouTube
       <input name="url" type="text" required placeholder="https://www.youtube.com/watch?v=…" value="<c:out value='${empty draft ? param.url : draft.youtubeId}'/>" autofocus>
     </label>
-    <button type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Načíst</button>
+    <button type="submit" class="nd-btn main">Načíst</button>
   </form>
+  </section>
 
-  <%-- step 2: check what was read and save --%>
+  <%-- krok 2: kontrola a uložení --%>
   <c:if test="${not empty draft}">
-    <form method="post" action="/admin/track" class="admin-card admin-form track-form">
+    <form method="post" action="/admin/track" class="admin-card admin-form am-form track-form">
       <input type="hidden" name="csrf" value="${csrf}">
       <input type="hidden" name="youtube_id" value="<c:out value='${draft.youtubeId}'/>">
       <div class="track-preview">
@@ -61,8 +64,36 @@
         <textarea name="lyrics" rows="10" placeholder="Každý řádek textu na nový řádek, sloky oddělené prázdným řádkem."></textarea>
       </label>
       <p class="text-dim">Překlady textu, obrázek v seznamu Texty a další věci doladíš na stránce písně, kam tě uložení přenese.</p>
-      <button type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> Přidat track</button>
+      <div class="am-formend"><button type="submit" class="nd-btn main">Přidat píseň</button><a class="nd-btn" href="/admin/track">Zrušit</a></div>
     </form>
+  </c:if>
+
+  <c:if test="${empty draft}">
+  <section class="admin-card am-form">
+    <h3>Bez videa</h3>
+    <p class="am-note">Založí píseň a otevře ti rovnou její texty.</p>
+    <form method="post" action="/admin/lyrics" class="admin-form admin-form-cols ls-new">
+      <input type="hidden" name="csrf" value="${csrf}">
+      <input type="hidden" name="action" value="new_song">
+      <label>Název písně <input name="name" required></label>
+      <label>Rok <input name="year" type="number" min="1990" max="2100"></label>
+      <div class="am-formend span-2"><button type="submit" class="nd-btn main">Založit píseň</button></div>
+    </form>
+  </section>
+
+  <details class="admin-card am-form admin-manual" id="manual"<%= request.getParameter("manual") != null ? " open" : "" %>>
+    <summary>Zvláštní případ: video z cizího kanálu <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+    <p class="am-note">Třeba feat, který vyšel u někoho jiného, nebo píseň jen na Spotify.</p>
+      <form method="post" action="/admin/video" class="admin-form admin-form-cols">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <label class="span-2">Odkaz na YouTube nebo ID videa <input name="youtube_id" placeholder="https://www.youtube.com/watch?v=…"></label>
+        <label>Název songu (vytvoří nebo propojí) <input name="song_name"></label>
+        <label>Název videa (nepovinné – jinak z YouTube) <input name="title"></label>
+        <label>Rok <input name="year" type="number" min="1900" max="2100"></label>
+        <label>Napojit na text (lyric ID) <input name="lyric_id" type="number" min="1"></label>
+        <div class="am-formend span-2"><button type="submit" class="nd-btn main">Uložit</button></div>
+      </form>
+  </details>
   </c:if>
 </main>
 <%@ include file="/includes/footer.jsp" %>

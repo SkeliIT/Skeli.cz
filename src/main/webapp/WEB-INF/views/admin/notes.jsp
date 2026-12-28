@@ -1,12 +1,10 @@
 <%@ include file="/includes/header.jsp" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<%-- Admin → Hudba → Poznámky: nastříkaná poznámka u písně (web/admin/AdminNotesServlet). Jedna na píseň. --%>
+<%-- Poznámky u písní (web/admin/AdminNotesServlet). Formulář se otevře tlačítkem Nová poznámka (?new=1) nebo úpravou (?song=ID). --%>
 <main class="admin-page">
   <%@ include file="/includes/admin-nav.jspf" %>
-  <h2 class="admin-page-title">Poznámky u písní</h2>
-  <p class="text-dim">Krátký vzkaz nastříkaný pod fotkou nebo videem, třeba „Videoklip už brzy na YouTube“. Každá píseň má jednu poznámku.</p>
-
+  <header class="am-head"><div><h2>Poznámky</h2><p>Krátký vzkaz pod fotkou nebo videem, třeba „Videoklip už brzy na YouTube“. Každá píseň má jeden.</p></div><a class="nd-btn main" href="/admin/notes?new=1"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nová poznámka</a></header>
   <c:if test="${not empty param.msg}">
     <p class="admin-flash${param.msg == 'saved' or param.msg == 'deleted' ? '' : ' error'}">
       <c:choose>
@@ -18,7 +16,8 @@
     </p>
   </c:if>
 
-  <section class="admin-card">
+  <c:if test="${note.songId > 0 or param['new'] == '1' or param.msg == 'missing' or param.msg == 'bad_date'}">
+  <section class="admin-card am-form">
     <h3>${note.songId > 0 ? 'Upravit poznámku' : 'Nová poznámka'}</h3>
     <form method="post" action="/admin/notes" class="admin-form note-form">
       <input type="hidden" name="csrf" value="${csrf}">
@@ -48,32 +47,38 @@
       <label>Sundat po tomhle dni (nepovinné)
         <input type="date" name="until" value="${note.until}">
       </label>
-      <button type="submit"><i class="fa-solid fa-spray-can" aria-hidden="true"></i> Uložit poznámku</button>
-      <c:if test="${note.songId > 0}"><a class="admin-btn" href="/admin/notes">Zrušit úpravu</a></c:if>
+      <div class="am-formend"><button type="submit" class="nd-btn main">Uložit poznámku</button><a class="nd-btn" href="/admin/notes">Zrušit</a></div>
     </form>
   </section>
+  </c:if>
 
-  <section class="admin-card">
-    <h3>Poznámky na webu</h3>
-    <c:if test="${empty notes}"><p class="text-dim">Zatím žádná.</p></c:if>
-    <div class="note-list">
-      <c:forEach var="n" items="${notes}">
-        <article class="note-item${n.expired ? ' is-expired' : ''}">
-          <div class="note-item-text">
-            <strong><c:out value="${n.songName}"/></strong>
-            <span class="note-item-say">„<c:out value="${n.textCs}"/>“</span>
-            <small class="text-dim"><c:out value="${n.places}"/><c:if test="${not empty n.until}"> · do ${n.until}</c:if><c:if test="${n.expired}"> · už neplatí</c:if></small>
-          </div>
-          <a class="note-item-btn" href="/admin/notes?song=${n.songId}" title="Upravit" aria-label="Upravit: <c:out value='${n.songName}'/>"><i class="fa-solid fa-pen" aria-hidden="true"></i></a>
-          <form method="post" action="/admin/notes" onsubmit="return confirm('Smazat tuhle poznámku?');">
-            <input type="hidden" name="csrf" value="${csrf}">
-            <input type="hidden" name="action" value="delete">
-            <input type="hidden" name="song_id" value="${n.songId}">
-            <button type="submit" class="note-item-btn" title="Smazat" aria-label="Smazat: <c:out value='${n.songName}'/>"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
-          </form>
-        </article>
-      </c:forEach>
+  <div class="am-bar">
+    <label class="am-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="amSearch" placeholder="Hledat píseň nebo text…" aria-label="Hledat píseň nebo text"></label>
+    <div class="am-chips" id="amFilter" role="group" aria-label="Filtr">
+      <button type="button" class="on" data-f="all" aria-pressed="true">Všechny <b></b></button>
+      <button type="button" data-f="live" aria-pressed="false">Na webu <b></b></button>
+      <button type="button" data-f="old" aria-pressed="false">Už neplatí <b></b></button>
     </div>
-  </section>
+  </div>
+  <div class="am-list">
+    <c:forEach var="n" items="${notes}">
+      <article class="am-row" data-name="<c:out value='${n.songName} ${n.textCs}'/>" data-f="${n.expired ? 'old' : 'live'}">
+        <span class="am-thumb"><i class="fa-solid fa-music" aria-hidden="true"></i><c:if test="${not empty thumbs[n.songId]}"><img src="<c:out value='${thumbs[n.songId]}'/>" alt="" loading="lazy"></c:if></span>
+        <a class="am-main" href="/admin/notes?song=${n.songId}">
+          <b><c:out value="${n.songName}"/></b>
+          <span class="am-say">„<c:out value="${n.textCs}"/>“</span>
+          <span class="am-tags"><span class="am-tag${n.expired ? ' miss' : ' ok'}">${n.expired ? 'už neplatí' : 'na webu'}</span><span class="am-tag"><c:out value="${n.places}"/></span><c:if test="${not empty n.until}"><span class="am-tag">do ${n.until}</span></c:if></span>
+        </a>
+        <span class="am-act"><form method="post" action="/admin/notes" onsubmit="return confirm('Smazat tuhle poznámku?');">
+          <input type="hidden" name="csrf" value="${csrf}">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="song_id" value="${n.songId}">
+          <button type="submit" class="am-ib del" title="Smazat" aria-label="Smazat: <c:out value='${n.songName}'/>"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+        </form></span>
+      </article>
+    </c:forEach>
+  </div>
+  <p class="am-none" id="amNone" hidden>Žádná poznámka tu není.</p>
 </main>
+<%@ include file="/includes/admin-list.jspf" %>
 <%@ include file="/includes/footer.jsp" %>

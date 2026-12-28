@@ -40,6 +40,13 @@ public class AdminDiscoServlet extends HttpServlet {
         req.getRequestDispatcher("/WEB-INF/views/admin/disco.jsp").forward(req, resp);
     }
 
+    /** Hlavní obrázek písně podle čísla písně – malý náhled v seznamech adminu (Písně, Texty, Poznámky, Citáty). */
+    public static Map<Integer, String> thumbs(ServletContext ctx) throws SQLException, IOException {
+        Map<Integer, String> out = new HashMap<>();
+        for (DiscoPicture p : pictures(ctx)) if (p.src != null && !p.src.isBlank()) out.put(p.id, p.src);
+        return out;
+    }
+
     /**
      * Obrázky všech písní na všech místech webu (karta na Hudbě, řádek v Textech, ikonka v Karaoke) –
      * jeden výpočet pro tento přehled i pro seznam Písní (AdminSongsServlet), ať ukazují totéž.

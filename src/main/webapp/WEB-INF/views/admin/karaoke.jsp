@@ -8,28 +8,37 @@
 <main class="admin-page admin-karaoke-page">
   <%@ include file="/includes/admin-nav.jspf" %>
   <% if (kClip == null) { %>
-  <h2 class="admin-page-title">Karaoke</h2>
-  <p class="text-dim">Na stránce písně se řádek, který se zrovna zpívá, vypaluje laserem. Časy řádků se počítají automaticky (Whisper poslechne video); tady je jde doladit ručně. Ruční úprava má přednost před automatickou.</p>
-  <section class="admin-card admin-card-wide">
-    <h3>Videa s českým textem</h3>
-    <table class="admin-table karaoke-list">
-      <thead><tr><th>Video</th><th>Píseň</th><th>Řádků</th><th>Časy</th><th></th></tr></thead>
-      <tbody>
-      <% for (KaraokeClip k : kClips) { %>
-        <tr>
-          <td><img class="karaoke-thumb" src="/yt-thumb/<%= k.youtubeId %>/mqdefault.jpg" alt="" loading="lazy"> <%= WebUtils.escapeHtml(k.title == null ? k.youtubeId : k.title) %></td>
-          <td><%= WebUtils.escapeHtml(k.songName) %></td>
-          <td><%= k.getLineCount() %></td>
-          <td><% if (k.manual) { %><span class="admin-badge ok">ručně</span><% } else if (k.auto) { %><span class="admin-badge">automaticky</span><% } else { %><span class="admin-badge warn">chybí</span><% } %></td>
-          <td><a class="btn-small" href="/admin/karaoke?yt=<%= k.youtubeId %>"><i class="fa-solid fa-sliders"></i> Doladit</a></td>
-        </tr>
-      <% } %>
-      </tbody>
-    </table>
-  </section>
+  <% @SuppressWarnings("unchecked") java.util.Map<String, String> kThumbs = (java.util.Map<String, String>) request.getAttribute("thumbsByName"); %>
+  <header class="am-head"><div><h2>Karaoke</h2><p>Časy řádků se počítají samy. Tady je doladíš ručně a tvoje úprava má vždy přednost.</p></div></header>
+  <div class="am-bar">
+    <label class="am-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="amSearch" placeholder="Hledat píseň…" aria-label="Hledat píseň"></label>
+    <div class="am-chips" id="amFilter" role="group" aria-label="Filtr">
+      <button type="button" class="on" data-f="all" aria-pressed="true">Všechny <b></b></button>
+      <button type="button" data-f="auto" aria-pressed="false">Časy automaticky <b></b></button>
+      <button type="button" data-f="manual" aria-pressed="false">Časy doladěné <b></b></button>
+      <button type="button" data-f="none" aria-pressed="false">Časy chybí <b></b></button>
+    </div>
+  </div>
+  <div class="am-list">
+    <% for (KaraokeClip k : kClips) { String kState = k.manual ? "manual" : k.auto ? "auto" : "none", kPic = kThumbs.get(k.songName);
+       if (kPic == null) kPic = "/yt-thumb/" + k.youtubeId + "/mqdefault.jpg";
+       String kWord = com.github.skeliit.I18n.plural("cs", k.getLineCount()); %>
+    <article class="am-row" data-name="<%= WebUtils.escapeHtml(k.songName + " " + (k.title == null ? "" : k.title)) %>" data-f="<%= kState %>">
+      <span class="am-thumb"><i class="fa-solid fa-music" aria-hidden="true"></i><img src="<%= WebUtils.escapeHtml(kPic) %>" alt="" loading="lazy"></span>
+      <a class="am-main" href="/admin/karaoke?yt=<%= k.youtubeId %>">
+        <b><%= WebUtils.escapeHtml(k.songName) %></b>
+        <small><%= WebUtils.escapeHtml(k.title == null ? k.youtubeId : k.title) %> · <%= k.getLineCount() %>&nbsp;<%= "one".equals(kWord) ? "řádek" : "few".equals(kWord) ? "řádky" : "řádků" %></small>
+        <span class="am-tags"><span class="am-tag<%= k.manual ? " ok" : k.auto ? "" : " miss" %>"><%= k.manual ? "časy doladěné" : k.auto ? "časy automaticky" : "časy chybí" %></span></span>
+      </a>
+      <span class="am-act"></span>
+    </article>
+    <% } %>
+  </div>
+  <p class="am-none" id="amNone" hidden>Nic takového tu není.</p>
+<%@ include file="/includes/admin-list.jspf" %>
   <% } else { %>
-  <p><a href="/admin/karaoke"><i class="fa-solid fa-arrow-left"></i> Všechna videa</a></p>
-  <h2 class="admin-page-title">Karaoke: <%= WebUtils.escapeHtml(kClip.songName) %></h2>
+  <p class="am-back"><a href="/admin/karaoke"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Karaoke</a></p>
+  <header class="am-head"><div><h2><%= WebUtils.escapeHtml(kClip.songName) %></h2><p>Doladění časů řádků.</p></div></header>
   <p class="text-dim">Pusť video a v <strong>ťukacím režimu</strong> zmáčkni <kbd>mezerník</kbd> přesně ve chvíli, kdy začíná další řádek (konec předchozího se nastaví sám). Pomůže zpomalit na 0,75×. Každý čas jde pak posunout o desetinu sekundy nebo nastavit na „teď“.</p>
 
   <div class="karaoke-editor" id="karaokeEditor" data-yt="<%= kClip.youtubeId %>" data-csrf="${csrf}">

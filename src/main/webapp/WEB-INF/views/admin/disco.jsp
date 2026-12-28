@@ -6,24 +6,21 @@
      Ťuknutí otevře úpravu u písně (záložka Obrázky, rovnou to místo). Pohledy „Jak to vypadá…“ ukážou všechno pohromadě. --%>
 <main class="admin-page">
   <%@ include file="/includes/admin-nav.jspf" %>
-  <h2 class="admin-page-title">Obrázky písní</h2>
-  <p class="text-dim">Všechny náhledy na jednom místě. Ťukni na obrázek a otevře se jeho úprava u písně.</p>
-
-  <div class="imgs-bar" id="imgsView" role="group" aria-label="Pohled">
-    <button type="button" class="on" data-v="list" aria-pressed="true">Přehled</button>
-    <button type="button" data-v="disco" aria-pressed="false">Jak to vypadá na Hudbě</button>
-    <button type="button" data-v="texty" aria-pressed="false">v Textech</button>
-    <button type="button" data-v="kar" aria-pressed="false">v Karaoke</button>
-  </div>
-  <div class="imgs-bar" id="imgsFilter" role="group" aria-label="Filtr">
-    <button type="button" class="on" data-f="all" aria-pressed="true">Všechny <b></b></button>
-    <button type="button" data-f="man" aria-pressed="false">Upravené <b></b></button>
-    <button type="button" data-f="auto" aria-pressed="false">Jen automatické <b></b></button>
-    <button type="button" data-f="miss" aria-pressed="false">Bez obrázku <b></b></button>
-  </div>
-  <div class="admin-toolbar">
-    <label class="admin-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-      <input type="search" id="imgsQ" placeholder="Hledat píseň…" aria-label="Hledat píseň"></label>
+  <header class="am-head"><div><h2>Obrázky</h2><p>Jak písně vypadají na Hudbě, v Textech a v Karaoke. Klikni na obrázek a upravíš ho.</p></div></header>
+  <div class="am-bar">
+    <label class="am-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="imgsQ" placeholder="Hledat píseň…" aria-label="Hledat píseň"></label>
+    <div class="am-chips" id="imgsFilter" role="group" aria-label="Filtr">
+      <button type="button" class="on" data-f="all" aria-pressed="true">Všechny <b></b></button>
+      <button type="button" data-f="man" aria-pressed="false">Upravené <b></b></button>
+      <button type="button" data-f="auto" aria-pressed="false">Automatické <b></b></button>
+      <button type="button" data-f="miss" aria-pressed="false">Bez obrázku <b></b></button>
+    </div>
+    <div class="am-chips am-view" id="imgsView" role="group" aria-label="Pohled"><span>Ukázat</span>
+      <button type="button" class="on" data-v="list" aria-pressed="true">vedle sebe</button>
+      <button type="button" data-v="disco" aria-pressed="false">Hudbu</button>
+      <button type="button" data-v="texty" aria-pressed="false">Texty</button>
+      <button type="button" data-v="kar" aria-pressed="false">Karaoke</button>
+    </div>
   </div>
   <p class="imgs-legend text-dim">
     <span><span class="imgs-tag"><i class="fa-regular fa-image" aria-hidden="true"></i></span> vybraný hlavní obrázek</span>
@@ -33,10 +30,10 @@
   </p>
 
   <%-- Přehled: píseň = řádek, vedle sebe Hudba · Texty · Karaoke --%>
-  <div class="imgs-view" data-v="list">
+  <div class="imgs-view am-group" data-v="list">
     <div class="imgs-head" aria-hidden="true"><span>Píseň</span><span>Hudba</span><span>Texty</span><span>Karaoke</span></div>
     <c:forEach var="p" items="${cards}">
-      <article class="imgs-song imgs-item" data-name="<c:out value='${p.name}'/>" data-man="${p.manual ? 1 : 0}" data-miss="${empty p.src ? 1 : 0}">
+      <article class="am-row imgs-song imgs-item" data-name="<c:out value='${p.name}'/>" data-man="${p.manual ? 1 : 0}" data-miss="${empty p.src ? 1 : 0}">
         <a class="imgs-name" href="/admin/song?id=${p.id}#obrazky"><b><c:out value="${p.name}"/></b>
           <small class="text-dim">${p.year}${p.collab ? ' · spolupráce' : ''}</small></a>
         <%@ include file="/WEB-INF/views/admin/song-imgs.jspf" %>

@@ -47,6 +47,8 @@ class SnimkyIT extends UiTestSupport {
             String u = "snimkyadm" + uniq();
             insertUser(u, "ADMIN");
             if ("true".equals(System.getenv("GITHUB_ACTIONS"))) {
+                update("INSERT INTO videos (youtube_id, title, published_at) VALUES ('snimky00001', 'Zkušební video bez písně OFFICIAL VIDEO', NOW()) ON DUPLICATE KEY UPDATE title = title");
+                update("INSERT IGNORE INTO song_notes (song_id, text_cs, show_song, show_music) SELECT id, 'Videoklip už brzy na YouTube', 1, 1 FROM songs ORDER BY id LIMIT 2");
                 for (int d = 0; d < 60; d++) {
                     int n = 30 + (59 - d) / 2 + (d * 7) % 13;
                     update("REPLACE INTO site_stats_daily (day, pageviews, visitors) VALUES (CURDATE() - INTERVAL ? DAY, ?, ?)", d, n * 3, n);

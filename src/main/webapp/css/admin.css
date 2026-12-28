@@ -202,16 +202,7 @@ body.light .report-actions .btn-dismiss { background: transparent; color: var(--
 .report-text { font-family: var(--font-text); font-weight: 300; font-size: var(--fs-text); }
 
 /* Admin: lyrics editor */
-.ls-video { margin: 0 0 6px; }
-.ls-video button { width: 100%; justify-content: flex-start; text-align: left; font-size: var(--fs-small); padding: 7px 12px; }
-.ls-video .fa-youtube { color: var(--youtube); }
 /* a clip without a song: make it a song (the wide button) or keep it off the site (the eye) */
-.ls-video-row { display: flex; gap: 6px; align-items: flex-start; }
-.ls-video-row .ls-video { flex: 1; min-width: 0; }
-.ls-video-hide { margin: 0; }
-.ls-video-hide button { width: 40px; min-height: 40px; padding: 0; justify-content: center; color: var(--text-dim); }
-.ls-video-hide button:hover { color: #ff6b6e; border-color: #ff6b6e; }
-.ls-new { display: flex; flex-direction: column; gap: 8px; }
 
 /* ============================================
    Admin 2026: one bar on every admin page, a dashboard with numbers,
@@ -470,18 +461,9 @@ body.light .admin-done { color: #1e7a45; }
 
 .admin-title-btn { margin-left: 12px; font-size: var(--fs-card); vertical-align: middle; }
 /* Quotes on the home page */
-.quote-card { display: flex; gap: 12px; align-items: end; }
-.quote-card .quote-form { flex: 1; }
-.quote-form { grid-template-columns: 220px 1fr 1fr auto; align-items: end; }
-.quotes-count { margin: 22px 0 10px; }
-@media (max-width: 900px) {
-  .quote-card { flex-direction: column; align-items: stretch; }
-  .quote-form { grid-template-columns: 1fr; }
-}
 
 /* ---------- Karaoke timings (WEB-INF/views/admin/karaoke.jsp) ---------- */
 .karaoke-list td { vertical-align: middle; }
-.karaoke-thumb { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; vertical-align: middle; margin-right: 8px; }
 .admin-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-small); border: 1px solid var(--panel-border); color: var(--text-dim); }
 .admin-badge.ok { color: #1fd69a; border-color: rgba(31, 214, 154, 0.45); }
 .admin-badge.warn { color: #ffb84d; border-color: rgba(255, 184, 77, 0.45); }
@@ -646,18 +628,7 @@ body.is-admin main.admin-page { padding-bottom: 60px; }
 }
 
 /* Texty: přehled, co u písní chybí (zelená = všech 5 jazyků, zlatá = něco chybí, červená = bez textu) */
-.texts-overview { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
-.texts-overview a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px;
   border-radius: 10px; background: var(--field); color: var(--text); text-decoration: none; font-family: var(--font-text); font-size: var(--fs-text); font-weight: 300; }
-.texts-overview a:hover { background: var(--accent-soft); }
-.to-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.to-name small { color: var(--text-dim); }
-.to-state { flex: none; font-size: var(--fs-small); color: var(--text-dim); white-space: nowrap; }
-.texts-overview .done .to-state i { color: #4fdc8c; }
-.texts-overview .part .to-state { color: var(--accent); }
-.texts-overview .none .to-state { color: #ff8a8c; }
-body.light .texts-overview .done .to-state i { color: #1e7a45; }
-body.light .texts-overview .none .to-state { color: #b3261e; }
 
 /* ---------- Nástěnka: dlaždice za období (číslo, trend, křivka) ---------- */
 .kpi-board { margin: 6px 0 18px; }
@@ -859,59 +830,6 @@ body.light .st-up { color: #1e7a45; } body.light .st-down { color: #b3261e; }
 .admin-thumb.round { width: 40px; border-radius: 50%; }
 .admin-thumb.wide { width: 120px; border-radius: 6px; }
 
-/* Písně: řádek je odkaz na úpravu (.songs-main roztažený přes celý řádek), ikony tiše ukazují, co píseň má.
-   Telefon napřed: náhled, pod názvem rok a ikony; na počítači jsou ikony vpravo v jedné řadě. */
-.songs-filters { display: flex; gap: 6px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
-.songs-filters button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: var(--fs-small); cursor: pointer; }
-.songs-filters button.on { color: var(--accent); border-color: var(--accent); }
-.songs-filters b { font-weight: 400; opacity: .7; margin-left: 4px; }
-.songs-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
-.songs-row { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr) 40px; gap: 12px; align-items: center; padding: 9px 10px 9px 9px; background: var(--panel-strong); border: 1px solid var(--panel-border); border-radius: 16px; transition: border-color .15s; }
-.songs-row[hidden] { display: none; }
-.songs-row:hover, .songs-row:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-.songs-main { display: block; min-width: 0; color: var(--text); text-decoration: none; }
-.songs-main:hover { color: var(--text); text-decoration: none; }
-.songs-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.songs-main:focus-visible { outline: none; }
-.songs-main:focus-visible::after { outline: 2px solid var(--accent); }
-.songs-title { display: block; font-size: var(--fs-card); line-height: 1.25; overflow-wrap: anywhere; }
-.songs-year { display: block; font-family: var(--font-text); font-weight: 300; font-size: var(--fs-card); color: var(--text-dim); }
-.songs-icons { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 6px; font-size: .95rem; color: var(--accent); }
-.songs-icons i.off { color: var(--text-dim); opacity: .32; }
-.songs-icons small { font-family: var(--font-text); font-weight: 300; font-size: var(--fs-card); color: var(--text-dim); }
-.songs-icons small.lack { color: var(--accent-2); }
-body.light .songs-icons small.lack { color: #a85b00; }
-.songs-web { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--text-dim); border: 1px solid var(--panel-border); font-size: .8rem; text-decoration: none; }
-.songs-web:hover { color: var(--accent); border-color: var(--accent); text-decoration: none; }
-.songs-none { margin: 0 0 18px; }
-@media (min-width: 768px) {
-
-  .songs-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; }
-  .songs-title { grid-column: 1; font-size: var(--fs-h4); }
-  .songs-year { grid-column: 1; }
-  .songs-icons { grid-column: 2; grid-row: 1 / span 2; margin: 0; justify-content: flex-end; flex-wrap: nowrap; }
-}
-/* Písně: u každé písně její obrázek na Hudbě, v Textech a v Karaoke (WEB-INF/views/admin/song-imgs.jspf, styly .imgs-* v pages.css).
-   Telefon: nahoře název a ikony, pod tím tři náhledy s popisky; počítač: náhledy vlevo. Náhledy jsou nad odkazem řádku (z-index). */
-.songs-row { grid-template-columns: minmax(0, 1fr) 40px; grid-template-areas: "main web" "imgs imgs"; align-items: center; }
-.songs-main { grid-area: main; }
-.songs-web { grid-area: web; }
-.songs-imgs { grid-area: imgs; position: relative; z-index: 1; display: grid; grid-template-columns: 56px minmax(0, 1fr) 52px; gap: 12px; align-items: start; }
-.songs-imgs .song-thumb { width: 56px; }
-.songs-imgs .kar-icon { width: 52px; height: 52px; }
-.songs-imgs .imgs-cell::after { content: attr(data-cap); display: block; margin-top: 4px; font-size: .72rem; line-height: 1.2; text-align: center; color: var(--text-dim); }
-.songs-imgs .imgs-none { align-self: center; font-size: var(--fs-card); line-height: 1.3; }
-.songs-imgs .imgs-none { text-align: center; color: var(--text-dim); }
-.songs-imgs .song-row-text { visibility: hidden; }   /* název je hned vedle, v náhledu řádku by se jen opakoval */
-.songs-imgs-none { grid-column: 1 / -1; }
-@media (min-width: 768px) {
-  .songs-row { grid-template-columns: 330px minmax(0, 1fr) 40px; grid-template-areas: "imgs main web"; }
-  .songs-imgs { grid-template-columns: 60px minmax(0, 1fr) 56px; }
-  .songs-imgs .song-thumb { width: 60px; }
-  .songs-imgs .kar-icon { width: 56px; height: 56px; }
-}
-
-/* Poznámky u písní */
 .note-form-hint { margin: 0 0 8px; }
 .note-form-langs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 12px; }
 @media (min-width: 768px) { .note-form-langs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -945,7 +863,6 @@ body.light .user-blocked { color: #b3261e; }
 .urgent-guide ol { display: grid; gap: 8px; margin: 12px 0; padding-left: 1.3em; font-family: var(--font-text); }
 .urgent-guide p { margin: 0; font-family: var(--font-text); }
 /* štítek ft. = spolupráce (cizí track, kde hostuju) */
-.songs-ft { margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: var(--fs-small); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* náhled neveřejného videa k premiéře (admin → píseň → Premiéra) */
 .premiere-preview { max-width: 560px; aspect-ratio: 16 / 9; margin: 8px 0 4px; border-radius: 12px; overflow: hidden; border: 1px solid var(--panel-border); }
@@ -1018,4 +935,67 @@ body.light .nd-num small.st-up { color: #1e7a45; } body.light .nd-num small.st-d
   .nd-list > li { flex-wrap: wrap; } .nd-t { flex: 1 1 60%; } .nd-list > li > .nd-btn { width: 100%; }
   .nd-num { padding: 12px; } .nd-num > b { font-size: 1.5rem; }
   .nd-foot a:last-child { margin-left: 0; }
+}
+
+/* ---------- Společné prvky adminu .am-* : hlavička, hledání s filtry, řádek seznamu, štítek slovem, formulář ----------
+   Každá stránka oddílu Hudba je poskládaná jen z nich (songs, lyrics, karaoke, disco, notes, quotes, track.jsp). */
+.am-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 18px; }
+.am-head > div { flex: 1 1 260px; min-width: 0; }
+.am-head h2 { margin: 0; font-size: var(--fs-h2); overflow-wrap: anywhere; }
+.am-head p, .am-note { margin: 4px 0 0; color: var(--text-dim); font: 400 var(--fs-text)/1.45 var(--font-text); }
+.am-note { margin: 0 0 12px; }
+.am-back { margin: 0 0 8px; } .am-back a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font: 400 var(--fs-text)/1 var(--font-text); }
+.am-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; }
+.am-search { position: relative; flex: 1 1 260px; max-width: 380px; margin: 0; }
+.am-search i { position: absolute; left: 16px; top: 50%; translate: 0 -50%; z-index: 1; color: var(--accent); }
+.am-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 16px 0 42px; border: 1px solid var(--panel-border); border-radius: 999px; background: var(--field); color: var(--text); font: 400 var(--fs-text)/1 var(--font-text); }
+.am-chips { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .am-chips::-webkit-scrollbar { display: none; }
+.am-chips button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: 999px; background: none; color: var(--text); font: 400 var(--fs-text)/1 var(--font-text); cursor: pointer; }
+.am-chips button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.am-chips b { margin-left: 4px; font-weight: 400; opacity: .7; }
+.am-chips > span { flex: none; color: var(--text-dim); font: 400 var(--fs-text)/1 var(--font-text); }
+.am-view { flex-basis: 100%; }
+.am-list, .am-group { display: grid; gap: 8px; margin: 0 0 20px; }
+.am-row { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 78px; padding: 10px 14px 10px 10px;
+  border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel-strong); }
+.am-row[hidden] { display: none; }
+.am-row:hover, .am-row:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.am-row:target { border-color: var(--accent); }
+.am-thumb { position: relative; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 12px; background: var(--field); color: var(--text-dim); }
+.am-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.am-main { min-width: 0; color: var(--text); font: 400 var(--fs-text)/1.35 var(--font-text); text-decoration: none; }
+a.am-main:hover { color: var(--text); text-decoration: none; }
+a.am-main::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* celý řádek je odkaz */
+a.am-main:focus-visible { outline: none; } a.am-main:focus-visible::after { outline: 2px solid var(--accent); }
+.am-main b { display: block; font: 400 var(--fs-body)/1.3 var(--font-body); overflow-wrap: anywhere; }
+.am-main small { display: block; color: var(--text-dim); font-size: var(--fs-card); overflow-wrap: anywhere; }
+.am-say { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.am-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .am-tags:empty { display: none; }
+.am-tag { padding: 3px 10px; border-radius: 999px; background: var(--field); color: var(--text-dim); font: 400 var(--fs-card)/1.3 var(--font-text); }
+.am-tag.ok { background: rgba(31, 214, 154, .13); color: #1fd69a; } .am-tag.miss { background: rgba(255, 184, 77, .14); color: #ffb84d; }
+body.light .am-tag.ok { color: #1e7a45; } body.light .am-tag.miss { background: rgba(168, 91, 0, .1); color: #8f4d00; }
+.am-act { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; } .am-act form { margin: 0; }
+.am-ib { display: grid; place-items: center; width: 42px; height: 42px; min-height: 0; padding: 0; border: 1px solid var(--panel-border); border-radius: 50%; background: none; color: var(--text-dim); font-size: .85rem; text-decoration: none; cursor: pointer; }
+.am-ib:hover { border-color: var(--accent); background: none; color: var(--accent); text-decoration: none; } .am-ib.del:hover { border-color: var(--red); color: var(--red); }
+.am-none { color: var(--text-dim); font: 400 var(--fs-text)/1.4 var(--font-text); }
+.admin-page .am-sub { margin: 30px 0 4px; font-size: var(--fs-h3); }
+.admin-page .admin-card.am-form { max-width: 860px; margin: 0 0 20px; padding: 20px; }
+.admin-page .admin-card.am-form h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
+.admin-page .am-form .admin-form, .admin-page .am-form.admin-form { gap: 14px; }
+.admin-page .am-form label, .admin-page .am-form legend { color: var(--text-dim); font: 400 var(--fs-text)/1.4 var(--font-text); }
+.admin-page .am-form :is(input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea) { width: 100%; min-height: 44px; margin: 4px 0 0; padding: 10px 14px; border: 1px solid var(--panel-border); border-radius: 12px;
+  background: var(--field); color: var(--text); font: 400 1rem/1.4 var(--font-text); }
+.admin-page .am-form :is(input, select, textarea):focus-visible { border-color: var(--accent); outline: none; }
+.admin-page .am-form :is(input[type=checkbox], input[type=radio]) { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--accent); }
+.am-formend { display: flex; flex-wrap: wrap; gap: 10px; }
+.am-form.admin-manual > summary { font: 400 var(--fs-text)/1.4 var(--font-text); color: var(--text-dim); }
+.am-form .track-lookup { margin: 0; }
+/* přehled obrázků: stejný řádek, jen tři náhledy vedle sebe */
+.am-row.imgs-song { grid-template-columns: minmax(0, 1fr) 84px minmax(160px, 260px) 64px; gap: 14px; }
+.imgs-name b { font: 400 var(--fs-body)/1.3 var(--font-body); white-space: normal; overflow-wrap: anywhere; } .imgs-name small { font: 400 var(--fs-card)/1.3 var(--font-text); }
+@media (max-width: 767px) {
+  .am-row.imgs-song { grid-template-columns: 72px minmax(0, 1fr) 60px; row-gap: 8px; }
+  .am-head .nd-btn { flex: 1 1 100%; }
+  .am-search { max-width: none; flex-basis: 100%; }
+  .am-row-two > .am-act { grid-column: 1 / -1; justify-content: flex-end; }
 }

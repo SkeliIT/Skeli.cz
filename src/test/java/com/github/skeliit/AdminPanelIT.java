@@ -52,7 +52,7 @@ public class AdminPanelIT extends UiTestSupport {
         }
 
         driver.get(BASE_URL + "/admin/songs");
-        assertFalse(driver.findElements(By.cssSelector(".songs-list .songs-row")).isEmpty(), "seznam písní");
+        assertFalse(driver.findElements(By.cssSelector(".am-list .am-row")).isEmpty(), "seznam písní");
     }
 
     @Test
@@ -64,17 +64,17 @@ public class AdminPanelIT extends UiTestSupport {
             driver.get(BASE_URL + "/admin/songs");
             waitReady();
             org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver;
-            String visible = "return [].slice.call(document.querySelectorAll('.songs-row')).filter(function (r) { return !r.hidden; }).map(function (r) { return r.dataset.name; })";
-            WebElement search = driver.findElement(By.id("songFilter"));
+            String visible = "return [].slice.call(document.querySelectorAll('.am-list .am-row')).filter(function (r) { return !r.hidden; }).map(function (r) { return r.dataset.name; })";
+            WebElement search = driver.findElement(By.id("amSearch"));
             search.sendKeys(name.replace("Žlutá písnička", "zluta pisnicka"));
             assertEquals(java.util.List.of(name), js.executeScript(visible), "hledání najde jen ji");
             search.clear();
             search.sendKeys(" ");
             search.clear();
-            jsClick(driver.findElement(By.cssSelector("#songFilters [data-f=done]")));
-            js.executeScript("var i = document.getElementById('songFilter'); i.value = ''; i.dispatchEvent(new Event('input'))");
+            jsClick(driver.findElement(By.cssSelector("#amFilter [data-f=done]")));
+            js.executeScript("var i = document.getElementById('amSearch'); i.value = ''; i.dispatchEvent(new Event('input'))");
             assertFalse(((java.util.List<?>) js.executeScript(visible)).contains(name), "bez textu a videa není hotová");
-            jsClick(driver.findElement(By.cssSelector("#songFilters [data-f=lack]")));
+            jsClick(driver.findElement(By.cssSelector("#amFilter [data-f=lack]")));
             assertTrue(((java.util.List<?>) js.executeScript(visible)).contains(name), "je mezi Něco chybí");
         } finally {
             update("DELETE FROM songs WHERE name=?", name);
@@ -214,8 +214,8 @@ public class AdminPanelIT extends UiTestSupport {
         String songName = "IT Song " + uniq();
         update("INSERT INTO videos (youtube_id, title) VALUES (?, 'old title')", youtubeId);
         try {
-            driver.get(BASE_URL + "/admin/songs");
-            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("document.querySelector('.admin-manual').open = true");   // ruční formulář je sbalený dole na stránce Písně
+            driver.get(BASE_URL + "/admin/track");
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("document.querySelector('.admin-manual').open = true");   // ruční formulář je sbalený dole na stránce Přidat píseň
             driver.findElement(By.cssSelector("form[action='/admin/video'] input[name=youtube_id]")).sendKeys(youtubeId);
             driver.findElement(By.cssSelector("form[action='/admin/video'] input[name=title]")).sendKeys("New IT title");
             driver.findElement(By.cssSelector("form[action='/admin/video'] input[name=song_name]")).sendKeys(songName);
@@ -238,8 +238,8 @@ public class AdminPanelIT extends UiTestSupport {
         String withVideo = "IT Feat " + uniq();
         String noVideo = "IT Spotify only " + uniq();
         try {
-            driver.get(BASE_URL + "/admin/songs");
-            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("document.querySelector('.admin-manual').open = true");   // ruční formulář je sbalený dole na stránce Písně
+            driver.get(BASE_URL + "/admin/track");
+            ((org.openqa.selenium.JavascriptExecutor) driver).executeScript("document.querySelector('.admin-manual').open = true");   // ruční formulář je sbalený dole na stránce Přidat píseň
             driver.findElement(By.cssSelector("form[action='/admin/video'] input[name=youtube_id]"))
                     .sendKeys("https://youtu.be/" + youtubeId + "?si=x");
             driver.findElement(By.cssSelector("form[action='/admin/video'] input[name=title]")).sendKeys("Other channel clip");
@@ -369,7 +369,7 @@ public class AdminPanelIT extends UiTestSupport {
             clickAndWaitReload(hide, false);
             assertFalse(exists("SELECT 1 FROM videos WHERE youtube_id=?", youtubeId), "the clip is off the site");
             assertTrue(exists("SELECT 1 FROM video_blocklist WHERE youtube_id=?", youtubeId), "and on the list the sync skips");
-            assertFalse(driver.findElements(By.cssSelector(".form-success")).isEmpty());
+            assertFalse(driver.findElements(By.cssSelector(".admin-flash")).isEmpty());
         } finally {
             update("DELETE FROM videos WHERE youtube_id=?", youtubeId);
             update("DELETE FROM video_blocklist WHERE youtube_id=?", youtubeId);
@@ -400,7 +400,7 @@ public class AdminPanelIT extends UiTestSupport {
         String youtubeId = "it" + uniq();
         update("INSERT INTO videos (youtube_id, title) VALUES (?, 'Skeli - IT Clip OFFICIAL VIDEO')", youtubeId);
         try {
-            driver.get(BASE_URL + "/admin/lyrics");
+            driver.get(BASE_URL + "/admin/track");
             driver.findElement(By.cssSelector(".ls-new input[name=name]")).sendKeys(songName);
             driver.findElement(By.cssSelector(".ls-new input[name=year]")).sendKeys("2026");
             clickAndWaitReload(driver.findElement(By.cssSelector(".ls-new button")), false);
@@ -610,7 +610,7 @@ public class AdminPanelIT extends UiTestSupport {
     void quotesCanBeManaged() throws Exception {
         String line = "IT citát " + uniq();
         try {
-            driver.get(BASE_URL + "/admin/quotes");
+            driver.get(BASE_URL + "/admin/quotes?new=1");
             WebElement add = driver.findElement(By.cssSelector("form.quote-form input[name=action][value=add]")).findElement(By.xpath("./ancestor::form"));
             new Select(add.findElement(By.name("song_id"))).selectByIndex(1);
             add.findElement(By.name("line1")).sendKeys("„" + line);
@@ -619,7 +619,8 @@ public class AdminPanelIT extends UiTestSupport {
             assertEquals(line, queryString("SELECT line1 FROM home_quotes WHERE line1=?", line), "saved without the quotation marks");
             int id = queryInt("SELECT id FROM home_quotes WHERE line1=?", line);
 
-            WebElement card = driver.findElement(By.id("q" + id));
+            driver.get(BASE_URL + "/admin/quotes?edit=" + id);
+            WebElement card = driver.findElement(By.cssSelector(".am-form"));
             WebElement l2 = card.findElement(By.name("line2"));
             l2.clear();
             l2.sendKeys("upravený řádek");
