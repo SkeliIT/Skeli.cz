@@ -34,7 +34,8 @@ public class CommentsIT extends UiTestSupport {
         // video_comments has no foreign key to users, so it is not cleaned up by the user delete
         for (int id : videoCommentIds) {
             update("DELETE FROM video_comment_votes WHERE comment_id=?", id);
-            update("DELETE FROM video_comments WHERE id=? OR parent_id=?", id, id);
+            // odpovědi smaže databáze sama (cizí klíč); smazat je stejným příkazem zároveň InnoDB neumí
+            update("DELETE FROM video_comments WHERE id=?", id);
         }
     }
 
