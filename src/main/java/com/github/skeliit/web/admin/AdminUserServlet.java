@@ -22,14 +22,11 @@ import java.sql.*;
  */
 @WebServlet(name = "AdminUserServlet", urlPatterns = { "/admin/users" })
 public class AdminUserServlet extends HttpServlet {
-    private boolean isAdmin(HttpSession s) {
-        return s != null && "ADMIN".equals(s.getAttribute("role"));
-    }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         HttpSession session = req.getSession(false);
-        if (!isAdmin(session)) {
+        if (!AdminAuth.isAdmin(session)) {
             resp.sendError(403);
             return;
         }

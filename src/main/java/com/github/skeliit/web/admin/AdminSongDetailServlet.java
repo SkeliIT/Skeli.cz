@@ -38,7 +38,7 @@ public class AdminSongDetailServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         try {
             Song song = resolveSong(req);
             if (song == null) {
@@ -147,7 +147,7 @@ public class AdminSongDetailServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         if (!CsrfFilter.isValid(req)) {
             resp.setStatus(403);
             resp.getWriter().write("CSRF");
@@ -408,11 +408,6 @@ public class AdminSongDetailServlet extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException(e);
         }
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 
     private static int parseId(String s) {

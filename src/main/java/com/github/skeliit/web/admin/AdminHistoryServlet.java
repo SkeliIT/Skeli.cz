@@ -26,7 +26,7 @@ public class AdminHistoryServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String who = req.getParameter("who");
         if (who != null && (who.isBlank() || who.length() > 100)) who = null;
         try (Connection c = Db.get()) {
@@ -61,7 +61,7 @@ public class AdminHistoryServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String msg = "error";
         if ("restore".equals(req.getParameter("action"))) {
             try {
@@ -75,10 +75,5 @@ public class AdminHistoryServlet extends HttpServlet {
             }
         }
         resp.sendRedirect("/admin/history?msg=" + msg + "#trash");
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 }

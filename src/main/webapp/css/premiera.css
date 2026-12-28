@@ -251,60 +251,23 @@ html.low-fx .pm-okno { box-shadow: none; }
 .pmu-scena { position: absolute; inset: 0; z-index: 0; }
 .pmu-scena canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .pmu-foto { filter: grayscale(1) contrast(1.05) brightness(.85); }
-.pmu-hlava, .pmu-dole { position: relative; z-index: 1; grid-row: auto; }
-.pmu-dole { grid-row: 3; }
+.pmu-hlava { position: relative; z-index: 1; grid-row: auto; }
 
 .pmu-hlava { display: grid; gap: 6px; justify-items: start; pointer-events: none; }
-.pmu-stitek { display: inline-flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 99px;
-  font: 400 var(--fs-small)/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #ffcf7a;
-  background: rgba(5, 6, 8, .7); border: 1px solid rgba(255, 207, 122, .35); }
-.pmu-tecka { width: 8px; height: 8px; border-radius: 50%; background: #ffcf7a; }
-.pmu-st-zive { display: none; }
-.pmu.is-live .pmu-st-cek { display: none; }
-.pmu.is-live .pmu-st-zive { display: inline; }
-.pmu.is-live .pmu-tecka { background: #e0312b; box-shadow: 0 0 8px #e0312b; }
 .pmu-nazev { margin: 0; font: 400 clamp(26px, 6vw, 54px)/1.05 var(--font-text, sans-serif); color: #fff; text-shadow: 0 2px 14px #000; }
 
 /* rámeček videa uprostřed: ve finále se objeví jako díl výkresu (čárkovaný, kóta 16 : 9), pak v něm hraje klip */
-.pmu-ram { position: absolute; z-index: 2; left: 50%; top: 52%; width: min(calc(100vw - 32px), calc((var(--pm-h, 640px) - 200px) * 16 / 9), 980px);
-  display: grid; gap: 10px; justify-items: center; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .8s, transform .8s; pointer-events: none; }
-.pmu.is-final .pmu-ram, .pmu.is-live .pmu-ram, .pmu.is-konec .pmu-ram { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
 .pmu-tvare { display: flex; gap: clamp(4px, 1.5vw, 10px); }
 .pmu-tvare img { width: clamp(30px, 8vw, 46px); height: auto; opacity: .1; transform: scale(.8); transition: opacity .25s, transform .35s, filter .35s; }
 .pmu-tvare img.on { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 5px #ffcf7a) drop-shadow(0 0 14px #ff8a3d); }
 .pmu.is-live .pmu-tvare { opacity: 0; transition: opacity 1.2s 3s; }
-.pmu-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: rgba(5, 6, 8, .55);
-  border: 1px dashed rgba(235, 238, 245, .55); display: grid; place-items: center; overflow: hidden; }
-.pmu.is-live .pmu-video, .pmu.is-konec .pmu-video { border: 0; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 0 60px rgba(255, 207, 122, .25); }
-.pmu-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.pmu-kota { font: 400 11px/1 var(--font-body); letter-spacing: .2em; color: rgba(235, 238, 245, .5); }
-.pmu-video.tep { animation: pmu-tep .5s ease-out; }
-@keyframes pmu-tep { 16% { transform: scale(1.025); box-shadow: 0 0 0 2px rgba(255, 210, 120, .8), 0 0 90px rgba(255, 186, 102, .9); } }
-.pmu-zvuk { display: grid; gap: 4px; justify-items: center; }
-.pmu-zvuk small, .pmu-diky { color: #c9ccd3; margin: 0; text-align: center; }
 .pmu-pustit { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; align-content: center; gap: 10px; border: 0; cursor: pointer;
   background: rgba(0, 0, 0, .6); color: #fff; font: inherit; }
 .pmu-play { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; color: #141414;
   background: linear-gradient(135deg, #ffd23f, #ff8a3d); box-shadow: 0 0 40px rgba(255, 186, 102, .6); }
 
 /* dole: Jsem tu + stav vlevo, razítko výkresu vpravo */
-.pmu-dole { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.pmu-akce { display: grid; gap: 8px; max-width: 420px; }
-.pmu-jsemtu { min-height: 52px; padding: 0 22px; border: 0; border-radius: 14px; cursor: pointer; justify-self: start;
-  font: 400 1.05rem/1.2 var(--font-body); letter-spacing: .06em; color: #141414; background: linear-gradient(135deg, #ffd23f, #ff8a3d);
-  box-shadow: 0 6px 24px rgba(255, 186, 102, .35); }
-.pmu-jsemtu:disabled { background: rgba(5, 6, 8, .7); color: #ffcf7a; border: 1px solid rgba(255, 207, 122, .4); box-shadow: none; font-size: .9rem; cursor: default; }
-.pmu-stav { margin: 0; color: #ffcf7a; font-size: .95rem; min-height: 1.2em; }
-.pmu-napoveda { margin: 0; color: #c9ccd3; font-size: .9rem; text-shadow: 0 1px 4px #000; }
-.pmu.is-final .pmu-akce, .pmu.is-live .pmu-akce, .pmu.is-konec .pmu-akce { visibility: hidden; }
-.pmu-razitko { border: 1px solid rgba(235, 238, 245, .45); background: rgba(5, 6, 8, .78); display: grid; grid-template-columns: 1fr 1fr;
-  min-width: 270px; font: 400 12px/1.1 var(--font-body); letter-spacing: .05em; color: rgba(235, 238, 245, .9); }
-.pmu-razitko > div { padding: 6px 9px; border-right: 1px solid rgba(235, 238, 245, .22); border-bottom: 1px solid rgba(235, 238, 245, .22); }
-.pmu-razitko small { display: block; font: 9px/1 'Exo 2', sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-bottom: 4px; }
-.pmu-r-velke { grid-column: 1 / -1; font-size: 18px; color: #fff; text-transform: uppercase; }
-.pmu-r-odpocet { grid-column: 1 / -1; font-size: 30px; color: #ffcf7a; text-shadow: 0 0 18px rgba(255, 186, 102, .5); font-variant-numeric: tabular-nums; }
 .pmu.is-live .pmu-scena, .pmu.is-konec .pmu-scena { opacity: .35; transition: opacity 2s; }
-.pmu.is-live .pmu-razitko { opacity: .6; }
 
 .pmu-zablesk { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
   background: radial-gradient(ellipse at 50% 45%, rgba(255, 245, 225, .85), rgba(255, 200, 120, .3) 40%, transparent 75%); }
@@ -313,14 +276,9 @@ html.low-fx .pm-okno { box-shadow: none; }
 /* telefon na výšku: název nahoře uprostřed, výkres pás pod ním, dole tlačítko a razítko přes celou šířku */
 @media (orientation: portrait) {
   .pmu-hlava { justify-items: center; text-align: center; }
-  .pmu-dole { flex-direction: column; align-items: stretch; }
-  .pmu-akce { max-width: none; justify-items: center; text-align: center; }
-  .pmu-jsemtu { justify-self: stretch; }
-  .pmu-razitko { min-width: 0; }
-  .pmu-r-odpocet { font-size: 26px; }
 }
 html.low-fx .pmu-tvare img.on { filter: none; }
-@media (prefers-reduced-motion: reduce) { .pmu.roste { transition: opacity .4s; } .pmu-video.tep { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pmu.roste { transition: opacity .4s; } }
 
 /* panel simulace (jen ?pmSim na localhostu a testu) */
 .pmu-sim { position: fixed; left: 10px; bottom: 10px; z-index: 9999; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
@@ -475,16 +433,8 @@ main.pm:has(.pm-jeviste.na-celou) { z-index: 2147483000; }          /* main má 
 .pm-jeviste:fullscreen .pm-scena, .pm-jeviste.na-celou .pm-scena { width: min(100vw, 177.7vh); height: auto; top: 50%; translate: -50% -50%; }
 
 /* lišta smajlíků pod jevištěm */
-.pm-lista { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 10px; background: var(--panel); border-top: 1px solid var(--panel-border); }
-main.pm .pm-lista button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--panel-border); background: rgba(0, 0, 0, .35); cursor: pointer;
-  padding: 6px; font-size: 22px; line-height: 1; display: grid; place-items: center; }
-main.pm .pm-lista button:hover { border-color: var(--accent); }
-.pm-lista button img { width: 100%; height: 100%; }
-body.light .pm-lista button { background: rgba(255, 255, 255, .6); }
-body.light .pm-lista button img { filter: invert(1); }
-.pm-lista button.puls { animation: pm-puls .5s ease-out; }
 @keyframes pm-puls { 30% { transform: scale(1.18); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); } }
-.pm-sal.bez-reakci .pm-lista, .pm-sal.bez-reakci .pm-reakce { display: none; }
+.pm-sal.bez-reakci .pm-reakce { display: none; }
 .pm-sal-hl .pm-zvuk, .pm-sal-hl .pm-konec { padding: 10px 12px; text-align: center; background: var(--panel); }
 
 /* chat */
@@ -523,11 +473,9 @@ main.pm .pm-zp-akce button { min-height: 40px; padding: 0 12px; border-radius: 9
 
 /* joint: obrázek je pás 7 políček vedle sebe (celý → dohořelý). V tlačítku stojí první políčko, v letu se pás posouvá
    (jen transform, nic se nepřekresluje); délka musí být stejná jako pm-let. Slabý telefon: jen první políčko. */
-.pm-joint { display: block; width: 100%; height: 100%; overflow: hidden; }
-.pm-lista .pm-joint { width: 32px; height: 32px; }   /* pevně: sloupec mřížky tlačítka se smrskne na obsah a 100 % by bylo 0 */
+.pm-joint { display: block; width: 100%; height: 100%; overflow: hidden; }   /* pevně: sloupec mřížky tlačítka se smrskne na obsah a 100 % by bylo 0 */
 .pm-joint span { display: block; width: 700%; height: 100%; background: url("/img/premiera/kino/joint.webp") 0 0 / 100% 100% no-repeat; }
-.pm-let .pm-joint span { animation: pm-joint 2.8s steps(7) forwards; }
-body.light .pm-lista .pm-joint { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }   /* světlý papír na světlém tlačítku by nebyl vidět */
+.pm-let .pm-joint span { animation: pm-joint 2.8s steps(7) forwards; }   /* světlý papír na světlém tlačítku by nebyl vidět */
 @keyframes pm-joint { to { transform: translateX(-100%); } }
 html.low-fx .pm-let .pm-joint span { animation: none; }
 
@@ -717,7 +665,6 @@ main.pm .pm-nalady button { display: grid; gap: 3px; justify-items: center; alig
 /* upozornění na téma klipu a kontakty na pomoc – klidně, bez křiku, na stránce vždy */
 .pm-pomoc { grid-column: 1 / -1; width: 100%; max-width: 760px; margin: 18px auto 0; padding: 16px 18px; border-radius: 18px; text-align: left;
   background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--panel-border); color: var(--text); }
-.pm-pomoc-cw { margin: 0 0 12px; color: var(--text-dim); font-size: .92rem; }
 .pm-pomoc-h { margin: 0 0 8px; font: 600 1rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
 .pm-pomoc-linky { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .92rem; }
 .pm-pomoc-linky a { display: inline-flex; align-items: center; min-height: 40px; min-width: 6.5ch; margin-right: 8px; font: 600 1.15rem/1 var(--font-body); color: var(--accent); }

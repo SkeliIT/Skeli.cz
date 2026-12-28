@@ -31,7 +31,8 @@ class IconFontTest {
     @DisplayName("Každá ikona použitá v kódu je ve zmenšeném písmu")
     void everyUsedIconIsInTheFont() throws IOException {
         Map<String, String> names = new HashMap<>();
-        String css = Files.readString(FA.resolve("css/all.min.css"));
+        String css = Files.readString(Path.of("tools/fontawesome/all.full.css"));   // úplná tabulka ikon
+        String webCss = Files.readString(FA.resolve("css/all.min.css"));                 // zkrácená, kterou stahuje web
         Matcher rule = Pattern.compile("((?:\\.fa-[a-z0-9-]+(?::before|:after)?,?)+)\\{(?:content|--fa):\"\\\\([0-9a-f]+)\"").matcher(css);
         while (rule.find()) {
             Matcher name = Pattern.compile("\\.fa-([a-z0-9-]+)").matcher(rule.group(1));
@@ -53,7 +54,7 @@ class IconFontTest {
                 Matcher m = token.matcher(text);
                 while (m.find()) {
                     String cp = names.get(m.group());
-                    if (cp != null && !inFont.contains(cp)) missing.add(m.group() + " (" + MAIN.relativize(f) + ")");
+                    if (cp != null && (!inFont.contains(cp) || !Pattern.compile(Pattern.quote("." + m.group()) + "(?![a-z0-9-])").matcher(webCss).find())) missing.add(m.group() + " (" + MAIN.relativize(f) + ")");
                 }
             }
         }

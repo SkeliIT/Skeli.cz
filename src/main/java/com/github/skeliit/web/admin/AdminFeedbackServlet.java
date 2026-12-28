@@ -23,7 +23,7 @@ public class AdminFeedbackServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         try {
             req.setAttribute("items", feedback.all());
             req.setAttribute("reports", reports.all());
@@ -38,7 +38,7 @@ public class AdminFeedbackServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String action = req.getParameter("action");
         int id;
         try { id = Integer.parseInt(req.getParameter("id")); } catch (NumberFormatException e) { resp.sendRedirect("/admin/feedback"); return; }
@@ -51,10 +51,5 @@ public class AdminFeedbackServlet extends HttpServlet {
             throw new ServletException(e);
         }
         resp.sendRedirect("/admin/feedback#f" + id);
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 }

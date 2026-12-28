@@ -32,7 +32,7 @@ public class AdminTrackServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         try {
             String url = req.getParameter("url");
             if (url != null && !url.isBlank()) {
@@ -65,7 +65,7 @@ public class AdminTrackServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String youtubeId = AdminVideoServlet.youtubeId(req.getParameter("youtube_id"));
         String back = "/admin/track?url=" + URLEncoder.encode(youtubeId == null ? "" : youtubeId, StandardCharsets.UTF_8);
         if (youtubeId == null) { resp.sendRedirect("/admin/track?msg=bad_youtube"); return; }
@@ -87,11 +87,6 @@ public class AdminTrackServlet extends HttpServlet {
         } catch (SQLException e) {
             throw new ServletException(e);
         }
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 
     private static String trim(String v) { return v == null || v.isBlank() ? null : v.trim(); }

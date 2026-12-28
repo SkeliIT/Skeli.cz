@@ -33,9 +33,7 @@ body.light {
   --gold-base: var(--accent);
   --gold-hi: color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, 0.9));
 }
-.hero-title .logo-mark,
-.masthead-brand .squad-mark,
-.tape-gold {
+.masthead-brand .squad-mark {
   position: relative;
   overflow: hidden;
   background-color: var(--gold-base);
@@ -49,9 +47,7 @@ body.light {
   from { background-position: 0 0, 0 50%; }
   to { background-position: 700px -450px, -600px 50%; }
 }
-.hero-title .logo-mark::after,
-.masthead-brand .squad-mark::after,
-.tape-gold::after {
+.masthead-brand .squad-mark::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -61,24 +57,12 @@ body.light {
   animation: gold-glint 9s cubic-bezier(.45, 0, .25, 1) infinite;
 }
 /* the long tape gets a narrower glint, a little later than the signs */
-.tape-gold::after {
-  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.25) 47%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.25) 53%, transparent 58%);
-  animation-delay: 2s;
-  animation-duration: 11s;
-}
 /* Light theme: the smoke comes from the dark photo and looks murky on the snow, so the
    signs and the tape are plain polished gold, light from above (the user's pick); the glint stays */
-body.light .hero-title .logo-mark,
 body.light .masthead-brand .squad-mark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff) 0%, var(--accent) 38%, color-mix(in srgb, var(--accent) 70%, #000) 70%, var(--accent) 100%);
   animation: none;
 }
-body.light .tape-gold {
-  background: linear-gradient(180deg, #c99a12, #a37b00 55%, #8a6400);
-  animation: none;
-  box-shadow: 0 14px 30px -14px rgba(20, 40, 80, 0.45);
-}
-body.light .hero-title { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 2px 16px rgba(255, 255, 255, 0.8)); }
 
 /* rests most of the time, then a slow, smooth sweep of about three seconds */
 @keyframes gold-glint {
@@ -126,8 +110,6 @@ body.light .masthead-brand { filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0
   font-size: var(--fs-small);
   letter-spacing: 0.24em;
 }
-.hero .hero-tagline { font-size: calc(var(--fs-h4) * 1.25); opacity: 1; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); }
-body.light .hero .hero-tagline { text-shadow: 0 1px 10px rgba(255, 255, 255, 0.85); }
 
 /* two lines from a song above the big sign, burnt in by an unseen laser (js/quote-burn.js):
    white-hot while burning, then they cool to embers (dark) or stay as scorch marks (light) */
@@ -274,35 +256,10 @@ body.light .hero-particles span { top: -10px; bottom: auto; width: calc(var(--s)
   padding: 13px 0;
   overflow: hidden;
 }
-.tape-gold {
-  z-index: 2;
-  transform: translateY(-50%) rotate(-2.6deg);
-  /* gold mist: see the signs above; a long tape drifts more slowly */
-  animation-duration: 24s;
-  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.7), 0 0 40px -10px color-mix(in srgb, var(--accent-2) 60%, transparent);
-}
-.tape-dark {
-  z-index: 1;
-  transform: translateY(-50%) rotate(2.2deg);
-  background: color-mix(in srgb, var(--bg) 72%, transparent);
-  border-block: 1px solid var(--panel-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
 .marquee-track { display: flex; align-items: center; gap: 30px; width: max-content; animation: marquee 60s linear infinite; }
 .marquee-track.reverse { animation-direction: reverse; animation-duration: 75s; }
 .tape:hover .marquee-track { animation-play-state: paused; }
 @keyframes marquee { to { transform: translateX(-50%); } }
-.tape-gold a, .tape-gold .tape-name { color: #141414; font-size: 1.15rem; letter-spacing: 0.06em; white-space: nowrap; }
-.tape-gold .tape-name { font-size: 1.25rem; }
-.tape-gold a:hover { text-decoration: none; color: #000; text-shadow: 0 0 1px #000; }
-.tape-gold i { font-style: normal; color: rgba(20, 20, 20, 0.55); font-size: 0.8rem; }
-body.light .tape-gold a, body.light .tape-gold .tape-name { color: #fff; }
-body.light .tape-gold i { color: rgba(255, 255, 255, 0.7); }
-.tape-dark a { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-size: var(--fs-card); white-space: nowrap; opacity: 0.85; }
-.tape-dark a:hover { text-decoration: none; opacity: 1; color: var(--accent); }
-.tape-dark img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--panel-border); }
-.tape-dark small { font-size: var(--fs-small); color: var(--text-dim); }
 
 /* ---------- Skeli's photos ---------- */
 /* the background of every page: photos cross-fade over the usual one (js/effects.js adds the layers) */
@@ -384,8 +341,6 @@ body.light .photo-band::before {
 .photo-band-sign { margin: 0 0 24px; color: var(--accent); letter-spacing: 0.08em; }
 
 /* newsletter: Skeli pointing at you */
-.newsletter .nl-photo { margin: -22px -22px 14px; height: 150px; overflow: hidden; border-radius: var(--radius) var(--radius) 0 0; }
-.newsletter .nl-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 60% 30%; -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
 .newsletter .nl-lead { margin: 0 0 6px; font-size: var(--fs-small); letter-spacing: 0.12em; color: var(--accent); }
 
 /* about: gallery, black and white until pointed at */
@@ -680,8 +635,6 @@ body.light .page-hero-lead { text-shadow: 0 1px 10px rgba(255, 255, 255, 0.9); }
   margin: 16px auto 0;
 }
 .page-hero-lead + .filter-chips { margin-top: 26px; }
-.filter-chips + .feed-subscribe { margin-top: 10px; }
-.feed-subscribe .chip:hover { color: var(--rss); border-color: var(--rss); }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -1130,14 +1083,12 @@ button.is-sending { cursor: progress; opacity: 0.85; }
   .hero-latest b { max-width: none; }
   .tapes { height: 120px; margin-bottom: 36px; }
   .tape { padding: 10px 0; }
-  .tape-gold a, .tape-gold .tape-name { font-size: 0.95rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-particles, .bg-slides,
-  .hero-title .logo-mark::after, .masthead-brand .squad-mark::after, .tape-gold::after { display: none; }
+  .hero-particles, .bg-slides, .masthead-brand .squad-mark::after { display: none; }
   .photo-band-img { transform: none; }
-  .marquee-track, .tape-gold, .eq i, .hero-title .logo-mark, .masthead-brand .squad-mark, .hero-latest small .dot, .pmh-kicker .dot { animation: none; }
+  .marquee-track, .eq i, .masthead-brand .squad-mark, .hero-latest small .dot, .pmh-kicker .dot { animation: none; }
   [data-tilt] { transform: none !important; }
 }
 
@@ -1485,11 +1436,7 @@ html.low-fx body.light { --panel: rgba(255, 255, 255, .93); }
 html.low-fx body::after, html.low-fx .hero-particles, html.low-fx .lyric-ambient { display: none !important; }
 /* fotky pozadí se střídají i tady (nesou barvu webu), jen nedýchají */
 html.low-fx .bg-slides { animation: none !important; will-change: auto; }
-html.low-fx body::before, html.low-fx .auth-art::before,
-html.low-fx .hero-title .logo-mark, html.low-fx .hero-title .logo-mark::after,
-html.low-fx .masthead-brand .squad-mark, html.low-fx .masthead-brand .squad-mark::after,
-html.low-fx .tape-gold, html.low-fx .tape-gold::after,
-html.low-fx .hero-quote.is-burnt .qc, html.low-fx .eq i, html.low-fx .page-hero-title, html.low-fx .lyric-page .lyric-title { animation: none !important; will-change: auto !important; }
+html.low-fx body::before, html.low-fx .auth-art::before, html.low-fx .masthead-brand .squad-mark, html.low-fx .masthead-brand .squad-mark::after, html.low-fx .hero-quote.is-burnt .qc, html.low-fx .eq i, html.low-fx .page-hero-title, html.low-fx .lyric-page .lyric-title { animation: none !important; will-change: auto !important; }
 /* pozor: seznam výše musí končit {…} – 17. 11. se smazal jeho poslední řádek (stará položka Karaoke v menu) i s obsahem
    a seznam se spojil s úvodem Ulice: na slabých telefonech byl ekvalizér obří, nadpis vlevo a pod ním prázdné místo.
    Hlídá to CssSelectorListTest. */
@@ -1659,12 +1606,10 @@ main.home-page.ulice { padding-bottom: 0; }
 .home-page.ulice .home-below { padding-bottom: 70px; }
 body:has(main.home-page.ulice) .site-footer, body:has(main.has-floor) .site-footer { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* logo: čistá výplň v barvě fotky bez zlatého kouře (kouř byl dělaný pro zlatou, s jinými barvami dělal bláto); třpyt zůstává */
-.hero-title .logo-mark,
 .masthead-brand .squad-mark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 35%, #fff) 0%, var(--accent) 48%, var(--accent-2) 100%);
   animation: none;
 }
-body.light .hero-title .logo-mark,
 body.light .masthead-brand .squad-mark {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 70%, #000) 100%);
 }

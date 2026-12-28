@@ -27,9 +27,23 @@ public class KaraokeDao {
             ps.setString(1, youtubeId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
-                return "{\"lines\":" + rs.getInt(1) + ",\"times\":" + rs.getString(2) + ",\"source\":\"manual\"}";
+                return manualJson(rs.getInt(1), rs.getString(2));
             }
         }
+    }
+
+    /** Všechny ruční časy najednou (id klipu → JSON jako manual): seznam písní se tak neptá databáze na každou zvlášť. */
+    public java.util.Map<String, String> manuals() throws SQLException {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        try (Connection c = Db.get(); PreparedStatement ps = c.prepareStatement("SELECT youtube_id, line_count, times FROM karaoke_timings");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) out.put(rs.getString(1), manualJson(rs.getInt(2), rs.getString(3)));
+        }
+        return out;
+    }
+
+    private static String manualJson(int lineCount, String times) {
+        return "{\"lines\":" + lineCount + ",\"times\":" + times + ",\"source\":\"manual\"}";
     }
 
     public void save(String youtubeId, int lineCount, String timesJson, int userId) throws SQLException {

@@ -34,25 +34,9 @@
   text-align: center;
   padding: 40px 0 60px;
 }
-.hero-title {
-  width: min(960px, 90vw);
-  margin: 0;
-  color: var(--accent);
-  /* only a soft dark shadow for contrast on the photo, no blurry glow */
-  filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.6));
-}
-.hero-title .logo-mark { display: block; width: 100%; }
-body.light .hero-title { filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.18)); }
-.hero-tagline {
-  margin: 18px 0 32px;
-  font-size: calc(var(--fs-h4) * 1.1);
-  color: var(--text);
-  opacity: 0.85;
-}
 .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .hero-actions .btn-ghost { background: rgba(0, 0, 0, 0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 body.light .hero-actions .btn-ghost { background: rgba(255, 255, 255, 0.5); }
-.hero-social { justify-content: center; margin-top: 36px; }
 
 .home-grid {
   display: grid;
@@ -218,24 +202,6 @@ body.light .hero-actions .btn-ghost { background: rgba(255, 255, 255, 0.5); }
   padding: 16px 18px;
 }
 .song-name { font-size: var(--fs-h4); line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
-.song-go {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.85rem;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity .2s ease, transform .2s ease;
-}
-.song-card:hover .song-go { opacity: 1; transform: none; }
 
 /* Texty page: one song per row, newest first, under year headings. The title sits on the page
    background and the row fades into the song's thumbnail on the right. */
@@ -246,23 +212,6 @@ body.light .hero-actions .btn-ghost { background: rgba(255, 255, 255, 0.5); }
   max-width: 1080px;
   margin: 0 auto;
 }
-.song-year-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 26px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-h3);
-  letter-spacing: 0.12em;
-  color: var(--accent);
-}
-.song-year-head:first-child { margin-top: 4px; }
-.song-year-head::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(to right, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
-}
 /* year filter: "All" + the newest year; the older years slide out from "Older years" */
 #yearChips .chip.older:not(.active) { display: none; }
 #yearChips.open .chip.older { display: inline-flex; animation: chip-in .25s ease both; }
@@ -270,7 +219,6 @@ body.light .hero-actions .btn-ghost { background: rgba(255, 255, 255, 0.5); }
 .chip-toggle i { margin-left: 4px; font-size: 0.7em; transition: transform .25s ease; }
 #yearChips.open .chip-toggle i { transform: rotate(180deg); }
 #yearChips.open .chip-toggle { order: 1; }
-.song-year-head[hidden],
 .song-row[hidden] { display: none; }
 .song-row {
   position: relative;
@@ -361,8 +309,6 @@ body.light .hero-actions .btn-ghost { background: rgba(255, 255, 255, 0.5); }
 .song-row-sub { margin-top: -3px; font-family: var(--font-text); font-size: var(--fs-text); font-weight: 300; color: var(--text-dim); }
 .disco-card .song-row-sub { display: block; margin-top: 3px; }
 .song-row .song-line { margin: 2px 0 0; }
-.song-row .song-go { top: 50%; right: 18px; transform: translate(-6px, -50%); }
-.song-row:hover .song-go { opacity: 1; transform: translate(0, -50%); }
 /* light theme: the bright photo behind the page made the titles hard to read, so the rows get
    the frosted panel of the other cards (the thumbnail still fades in over it on the right) */
 body.light .song-row {
@@ -376,44 +322,17 @@ body.light .song-row:hover { border-color: color-mix(in srgb, var(--accent) 55%,
 body.light .song-row-art img { filter: saturate(0.95); }
 body.light .song-row:hover .song-row-art img { filter: saturate(1.05); }
 body.light .song-row-title { text-shadow: none; }
-body.light .song-year-head {
-  align-self: flex-start;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-body.light .song-year-head::after { display: none; }
 
 @media (max-width: 600px) {
   .song-row { min-height: 88px; padding: 12px 48px 12px 14px; }
   .song-row-art { width: 70%; }
   .song-row-text { max-width: 62%; }
   .song-row-title { font-size: var(--fs-h4); }
-  .song-row .song-go { right: 10px; width: 30px; height: 30px; }
-  .song-year-head { margin-top: 18px; }
 }
 
 /* ===== Texty a Karaoke: Kolotoč (texty.jsp + js/texty-wheel.js) =====
    Svislé kolo písní. Píseň na „čáře výběru“ (horní třetina kola) se rozsvítí, ukáže verš a tlačítka,
    ostatní se naklánějí do 3D a mizí. Náhledy v původních barvách, barvou webu jen rámeček. */
-.mode-switch {
-  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 4px; margin: 0 auto 14px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-}
-body.light .mode-switch { background: rgba(255, 255, 255, 0.6); }
-.mode-switch button {
-  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 128px; min-height: 42px;
-  padding: 8px 18px; border: 0; border-radius: 999px; background: none; color: var(--text); font-family: var(--font-display); font-size: var(--fs-card);
-  letter-spacing: 0.05em; cursor: pointer; transition: color .3s;
-}
-.mode-switch .mode-pill {
-  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--accent);
-  box-shadow: 0 0 24px -4px var(--accent); transition: transform .45s cubic-bezier(.5, 1.5, .4, 1);
-}
-main.k-mode .mode-switch .mode-pill { transform: translateX(100%); }
-main:not(.k-mode) .mode-switch [data-mode="t"], main.k-mode .mode-switch [data-mode="k"] { color: var(--accent-ink); }
 
 .wheel-wrap { position: relative; max-width: 1080px; margin: 0 auto; }
 .wheel-wrap[hidden] { display: none; }
@@ -1069,7 +988,6 @@ body.light .head-arrow { background: rgba(255, 255, 255, 0.4); }
 }
 .news-info { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .news-title { font-size: var(--fs-card); line-height: 1.6; }
-.news-date { font-size: var(--fs-small); color: var(--text-dim); margin-top: auto; }
 .news-more { text-align: center; margin-top: 28px; }
 
 /* ---------- Donate ---------- */
@@ -1981,29 +1899,19 @@ body.light .k-poster:hover .k-ticket { background: #e6b730; color: #141414; }
 .pong-badge-text span { font-family: var(--font-text); font-size: var(--fs-small); color: var(--text-dim); line-height: 1.3; }
 .pong-badge-text .pong-reward { color: var(--accent); }
 .pong-badges li:not(.on) .pong-reward { color: var(--text-dim); }
-.pong-play-row { margin: 16px 0 0; text-align: center; }
-.pong-play-row .btn-primary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 24px; border-radius: 999px; text-decoration: none; }
 
 /* úvod: karta hry CatSmash v postranním sloupci */
 .game-card-play { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
-.game-credit { margin: 8px 0 0; font-size: var(--fs-small); color: var(--text-dim); opacity: .75; }
 
 /* úvod: tlačítko Spotify v barvách webu, zelená jen ikonka (vede rovnou na Spotify) */
 .btn.btn-spotify i { color: #1ed760; filter: drop-shadow(0 0 4px rgba(0, 0, 0, .35)); }
 
 /* úvod: hlavní věta je nadpis (h1), pod ní hned Nový song, pak tlačítka poslechu */
-h1.hero-tagline { font-family: inherit; font-weight: inherit; letter-spacing: inherit; line-height: 1.35; margin: 14px 0 0; }
 .hero .hero-latest { margin-top: 22px; }
-.hero .hero-latest + .hero-actions, .hero .hero-tagline + .hero-actions { margin-top: 22px; }
+.hero .hero-latest + .hero-actions { margin-top: 22px; }
 
 /* karta hry na úvodu: vpravo náhled rozehrané hry (automat s Kevinem), text vlevo */
 .game-card { position: relative; padding-right: 118px; min-height: 200px; }
-.game-card-shot { position: absolute; right: 14px; top: 50%; translate: 0 -50%; width: 92px; border-radius: 12px; overflow: hidden;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .25s ease; }
-.game-card-shot img { display: block; width: 100%; height: auto; }
-.game-card-board { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
-.game-card:hover .game-card-shot { transform: rotate(-2deg) scale(1.04); }
-@media (prefers-reduced-motion: reduce) { .game-card:hover .game-card-shot { transform: none; } }
 
 /* karta hry: šampioni měsíce (první tři) – zlatá, stříbrná, bronzová */
 .game-champs { margin: 4px 0 12px; }
@@ -2296,7 +2204,7 @@ body.light .pt::before { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .07), inset 0
 .pt-ghost { position: absolute; right: 8px; bottom: 4px; z-index: 1; font-size: 4.2rem; line-height: 1; color: var(--glow); opacity: .26; pointer-events: none; }
 .pt-sheen { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
   background: radial-gradient(240px circle at var(--mx) var(--my), color-mix(in srgb, var(--glow) 28%, transparent), transparent 70%); }
-.pt-wins { --glow: var(--accent); } .pt-best { --glow: #ff9a2e; } .pt-comments { --glow: #4ea3ff; } .pt-hearts { --glow: #ff4d6d; } .pt-medals { --glow: #b06bff; }
+.pt-wins { --glow: var(--accent); } .pt-best { --glow: #ff9a2e; } .pt-medals { --glow: #b06bff; }
 .pt-badges { --glow: #b06bff; } .pt-song { --glow: #ff4d6d; } .pt-last { --glow: #4fd17a; }
 .pt-stat { grid-column: span 6; }
 .pt-stat-last { grid-column: span 12; }
@@ -2384,7 +2292,6 @@ body.light .pt-song-name { text-shadow: 0 1px 8px rgba(255, 255, 255, .85); }
   .pt-hero .acct-name { font-size: var(--fs-h2); }
   .pt-badges { grid-column: span 7; }
   .pt-badges.pt-full { grid-column: span 12; }
-  .pt-badges.pt-two { grid-row: span 2; }
   .pt-song, .pt-last { grid-column: span 5; }
   .pt-badges .pt-in > .pt-rail, .pt-badges .pt-in > .pt-note { margin-block: auto; }
   .pt-rail { flex-wrap: wrap; justify-content: space-around; gap: 14px 8px; overflow: visible; }
@@ -2445,14 +2352,11 @@ html:lang(uk) .song-note-mini, html:lang(vi) .song-note-mini { font-size: .72rem
 .pt.pt-half { grid-column: span 6; }
 .game-head { grid-column: span 12; display: flex; align-items: center; gap: 10px; margin: 2px 2px -2px; color: var(--accent); }
 .game-head h2 { margin: 0; font-size: var(--fs-h3); font-weight: 400; color: var(--text); }
-.pt.pt-big-tile { grid-column: span 12; }
 .pt[hidden] { display: none; }
 
 /* První kroky nováčka: místo nul krátký seznam, po splnění zmizí */
 .pt-start { --glow: var(--accent); }
 .pt-start .pt-in { gap: 10px; }
-.pt-start-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.pt-start-top h2 { margin: 0; font-size: var(--fs-h3); font-weight: 400; color: var(--accent); }
 .pt-start-hide { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-dim); font: inherit; font-size: var(--fs-small); cursor: pointer; }
 .pt-start-hide:hover { color: var(--text); }
 .pt-start-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 14%, transparent); overflow: hidden; }
@@ -2940,8 +2844,6 @@ html.low-fx .song-thumb:has(> img.placed)::before { filter: brightness(.4); }
 .admin-disco-card .song-thumb > img:not(.placed) { transform: scale(1.35); }
 .admin-disco-card:hover .song-thumb { border-color: var(--accent); }
 .admin-disco-name { font-size: var(--fs-card); overflow-wrap: anywhere; }
-.admin-disco-meta { font-size: var(--fs-small); color: var(--text-dim); }
-.admin-disco-edit { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--fs-small); color: var(--accent); }
 /* admin: výběr zdroje a náhled karty 3:4 */
 .disco-src-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; margin: 10px 0; max-width: 680px; }   /* na telefonu 3 vedle sebe, na PC nejvýš 6 */
 .disco-src-tile { display: grid; gap: 6px; cursor: pointer; font-size: var(--fs-small); text-align: center; }
@@ -2967,10 +2869,6 @@ html.low-fx .song-thumb:has(> img.placed)::before { filter: brightness(.4); }
 .kar-icon img.auto { transform: scale(1.34); }   /* náhled klipu (hqdefault) má černé pruhy, jako .kp-row .th img na Karaoke */
 /* admin → Obrázky písní (/admin/disco): přehled všech míst vedle sebe a pohledy „Jak to vypadá…“ */
 .imgs-view[hidden], .imgs-item[hidden] { display: none !important; }   /* display: grid / flex by hidden přebil */
-.imgs-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 10px 0 6px; padding-bottom: 2px; }
-.imgs-bar button { flex: none; min-height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--panel-border); background: transparent; color: var(--text); cursor: pointer; }
-.imgs-bar button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-.imgs-bar button b { font-weight: 400; opacity: .75; }
 .imgs-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-small); margin: 6px 0 12px; }
 .imgs-tag { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: .7rem; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
 .imgs-tag.miss { background: #c0392b; color: #fff; }
@@ -3056,28 +2954,8 @@ button.vz-tile:hover { border-color: color-mix(in srgb, var(--accent) 60%, trans
 /* malý náhled stylu karaoke: tmavé plátno a písmena podle stylu */
 .vz-art { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; display: grid; place-items: end start; padding: 8px 10px; background: #0b0b0d; overflow: hidden; }
 .vz-art span { font: 700 1.05rem/1 var(--font-display); color: #fff; }
-.vz-k-l { background: linear-gradient(160deg, #1b1b22, #050507); }
-.vz-k-l span { border-left: 2px solid #ffc24a; padding-left: 6px; }
-.vz-k-c { background: radial-gradient(ellipse at 50% 40%, #2a2a30, #050506 70%); place-items: center; }
-.vz-k-o { background: radial-gradient(ellipse at 50% 120%, #ff5a1f 0, #6a1500 35%, #0b0505 70%); }
-.vz-k-o span { color: #ffd08a; text-shadow: 0 0 8px #ff6a00; }
-.vz-k-t { background: repeating-radial-gradient(circle at 50% 50%, #12121a 0 10px, #23233a 11px 12px); place-items: center; }
-.vz-k-t span { color: #9fd8ff; text-shadow: 0 0 10px #3fb4ff; }
-.vz-k-u { background: linear-gradient(transparent 45%, rgba(255, 90, 40, .35)), linear-gradient(160deg, #2a2420, #0b0908); }
-.vz-k-u span { color: #ff8a3a; transform: rotate(-4deg); text-shadow: 0 0 10px rgba(255, 106, 26, .7); }
-.vz-k-g { background: radial-gradient(50% 60% at 50% 0%, rgba(255, 250, 235, .22), transparent 70%), #070605; place-items: center; box-shadow: inset 0 0 0 1px rgba(230, 183, 48, .5); }
-.vz-k-g span { color: #fff; font-style: italic; font-family: Georgia, serif; }
 .vz-av { font-size: 56px; }
 .vz-av img { width: 1em; height: 1em; border-radius: 50%; object-fit: cover; }
-.vz-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 40px; color: var(--accent); }
-.vz-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
-.vz-chips-k { width: 100%; font-size: var(--fs-small); color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; }
-.vz-chip {
-  min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(127, 127, 127, .3);
-  background: transparent; color: inherit; font: inherit; font-size: var(--fs-card); cursor: pointer;
-}
-.vz-chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-.vz-game .btn-outline { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .vz-tile { transition: none; } button.vz-tile:hover { transform: none; } }
 /* vzhled profilu: karta s náhledem, Vyzkoušet + Použít */
 .vz-card { cursor: default; }
@@ -3117,10 +2995,6 @@ button.vz-tile:hover { border-color: color-mix(in srgb, var(--accent) 60%, trans
 .vz-p-trpyt { background: radial-gradient(circle at 20% 30%, #fff 0 1px, transparent 1.5px) 0 0 / 40px 40px, radial-gradient(circle at 70% 60%, #dfe6ff 0 1px, transparent 1.5px) 0 0 / 55px 55px, radial-gradient(ellipse at 50% 0%, #26306a, #0a0d24 70%); place-items: center; }
 .vz-p-trpyt span { color: #eef1ff; letter-spacing: .25em; text-shadow: 0 0 12px rgba(201, 214, 255, .8); }
 /* karaoke: písmo (ukázka přímo tím písmem) a animace */
-.vz-font-sample { display: block; width: 100%; padding: 10px 4px; font-size: 1.35rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.vz-sub { margin: 16px 0 0; font-size: var(--fs-card); color: var(--text-dim); }
-.vz-chip.is-locked { cursor: default; opacity: .7; display: inline-flex; gap: 6px; align-items: center; }
-.vz-chip.is-locked small { font-family: var(--font-text); color: var(--text-dim); }
 
 /* Základní profil (bez vzhledu z odměn) – klidný: jen barva webu (podle fotky v pozadí) a neutrální sklo.
    Dřív měla každá dlaždice vlastní barvu (modrá, růžová, fialová, oranžová) a odznaky pět dalších – profil „hrál barvama“.

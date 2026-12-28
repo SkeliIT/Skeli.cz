@@ -91,7 +91,6 @@ body.light .kpong-panel { background: linear-gradient(180deg, transparent 0, rgb
 .kpong-place { color: var(--accent); }
 .kpong-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kpong-time { font-variant-numeric: tabular-nums; }
-.kpong-kgoals { color: var(--text-dim); font-size: var(--fs-small); }
 /* telefon na šířku: hřiště podle výšky, skóre vedle */
 @media (orientation: landscape) and (max-height: 500px) {
   .kpong-box { --kp-h: calc(100dvh - 12px); width: auto; flex-direction: row; align-items: stretch; }
@@ -309,7 +308,6 @@ body.light .kpong-field > .kpong-panel { background: radial-gradient(120% 75% at
 .kpong-panel .kp-how .kp-controls li i { grid-row: span 2; align-self: center; }
 .kpong-panel .kp-top .kpong-board { width: 100%; }
 .kpong-panel .kp-top .kpong-list li { grid-template-columns: 1.8em 22px 1fr auto; }
-.kpong-panel .kp-top .kpong-kgoals { display: none; }
 .kpong-panel .kpong-final { font-size: clamp(2rem, 16cqi, 3.4rem); }
 .kpong-panel .kpong-title { text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent); }
 .kp-sec { width: 100%; display: grid; gap: 8px; }
@@ -584,7 +582,6 @@ body.light .kpong-field > .kpong-panel { background: radial-gradient(120% 75% at
 .kp-nb-icon.silver { background: radial-gradient(circle at 35% 30%, #fff, #b9c0c8 60%, #6c7480); }
 @keyframes kp-badge-in { from { opacity: 0; transform: scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .kp-newbadges li { animation: none; } }
-.kpong-rtitle { color: var(--accent); font-size: .85em; }
 /* skóre písmem, kde nula nevypadá jako O */
 .kpong-score b { font-family: var(--font-text); font-weight: 600; }
 

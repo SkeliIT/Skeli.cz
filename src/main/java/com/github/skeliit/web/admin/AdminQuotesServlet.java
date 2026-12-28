@@ -27,7 +27,7 @@ public class AdminQuotesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         try {
             java.util.List<com.github.skeliit.model.HomeQuote> all = quotes.list();
             req.setAttribute("quotes", all);
@@ -43,7 +43,7 @@ public class AdminQuotesServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String action = req.getParameter("action");
         Integer id = parseInt(req.getParameter("id")), songId = parseInt(req.getParameter("song_id"));
         String line1 = line(req.getParameter("line1")), line2 = line(req.getParameter("line2"));
@@ -75,11 +75,6 @@ public class AdminQuotesServlet extends HttpServlet {
         String s = v.strip().replaceAll("^[„\"“”]+|[„\"“”]+$", "").strip();
         if (s.isEmpty()) return null;
         return s.length() > MAX_LINE ? s.substring(0, MAX_LINE) : s;
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 
     private static Integer parseInt(String v) {

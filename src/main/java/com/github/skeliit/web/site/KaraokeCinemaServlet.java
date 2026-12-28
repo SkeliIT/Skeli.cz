@@ -98,14 +98,37 @@ public class KaraokeCinemaServlet extends HttpServlet {
      * má přednost před karaoke/<id>.json). Nejnovější první. Používá Texty (texty.jsp) pro režim Karaoke.
      */
     public static java.util.List<com.github.skeliit.model.KaraokeSong> playable(jakarta.servlet.ServletContext ctx) throws IOException, SQLException {
-        java.util.List<com.github.skeliit.model.KaraokeSong> songs = new java.util.ArrayList<>();
+        return new java.util.ArrayList<>(playableTimed(ctx).keySet());
+    }
+
+    /** Totéž i s časy každé písně, ve stejném pořadí (stránka Karaoke je potřebuje a nemusí je číst podruhé). */
+    private static java.util.Map<com.github.skeliit.model.KaraokeSong, JsonNode> playableTimed(jakarta.servlet.ServletContext ctx) throws IOException, SQLException {
+        java.util.Map<com.github.skeliit.model.KaraokeSong, JsonNode> songs = new java.util.LinkedHashMap<>();
         KaraokeDao dao = new KaraokeDao();
+        java.util.Map<String, String> manuals = dao.manuals();
         for (com.github.skeliit.model.KaraokeSong s : dao.cinemaSongs()) {
-            String manual = dao.manual(s.youtubeId);
-            JsonNode timing = manual != null ? JSON.readTree(manual) : file(ctx, "/karaoke/" + s.youtubeId + ".json");
-            if (timing != null && timing.path("lines").asInt() == s.lines.length) songs.add(s);
+            String manual = manuals.get(s.youtubeId);
+            JsonNode timing = manual != null ? JSON.readTree(manual) : cached(ctx, "/karaoke/" + s.youtubeId + ".json");
+            if (timing != null && timing.path("lines").asInt() == s.lines.length) songs.put(s, timing);
         }
         return songs;
+    }
+
+    /** Přečtený soubor a čas jeho poslední změny. */
+    private static final class Cached {
+        final long modified; final JsonNode json;
+        Cached(long modified, JsonNode json) { this.modified = modified; this.json = json; }
+    }
+    private static final java.util.Map<String, Cached> FILES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Malý JSON z webu s pamětí: znovu se čte, jen když se soubor změnil. Vrácený obsah se nesmí upravovat (je společný). */
+    private static JsonNode cached(jakarta.servlet.ServletContext ctx, String name) throws IOException {
+        String real = ctx.getRealPath(name);
+        long modified = real == null ? 0 : new java.io.File(real).lastModified();
+        if (modified == 0) return file(ctx, name);   // soubor není, nebo web běží ze zabaleného balíku
+        Cached c = FILES.get(name);
+        if (c == null || c.modified != modified) { c = new Cached(modified, file(ctx, name)); FILES.put(name, c); }
+        return c.json;
     }
 
     /** Délka klipu v sekundách podle eq/<id>.json (snímky ÷ snímky za sekundu); čte se jednou a pamatuje. */
@@ -113,14 +136,13 @@ public class KaraokeCinemaServlet extends HttpServlet {
 
     /** Stránka Karaoke: Setlist + data pro pódium (prvních 6 řádků každé písně s časy řádků i slov). */
     private void listPage(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        java.util.List<com.github.skeliit.model.KaraokeSong> songs;
+        java.util.Map<com.github.skeliit.model.KaraokeSong, JsonNode> timed;
         ArrayNode stage = JSON.createArrayNode();
         try {
-            songs = playable(getServletContext());
-            KaraokeDao dao = new KaraokeDao();
-            for (com.github.skeliit.model.KaraokeSong s : songs) {
-                String manual = dao.manual(s.youtubeId);
-                JsonNode timing = manual != null ? JSON.readTree(manual) : file(getServletContext(), "/karaoke/" + s.youtubeId + ".json");
+            timed = playableTimed(getServletContext());
+            for (java.util.Map.Entry<com.github.skeliit.model.KaraokeSong, JsonNode> entry : timed.entrySet()) {
+                com.github.skeliit.model.KaraokeSong s = entry.getKey();
+                JsonNode timing = entry.getValue();
                 s.duration = DURATION.computeIfAbsent(s.youtubeId, id -> {
                     try {
                         JsonNode eq = file(getServletContext(), "/eq/" + id + ".json");
@@ -130,7 +152,7 @@ public class KaraokeCinemaServlet extends HttpServlet {
                 ObjectNode o = stage.addObject();
                 o.put("uuid", s.uuid).put("title", s.title).put("yt", s.youtubeId);
                 // ukázka z klipu (tools/karaoke-nahled.js): promítá se bez zvuku a titulky jedou podle ní
-                JsonNode cut = file(getServletContext(), "/karaoke/nahled/" + s.youtubeId + ".json");
+                JsonNode cut = cached(getServletContext(), "/karaoke/nahled/" + s.youtubeId + ".json");
                 double to = Double.MAX_VALUE;
                 if (cut != null) {
                     o.put("clip", "/karaoke/nahled/" + s.youtubeId + ".mp4").put("poster", "/karaoke/nahled/" + s.youtubeId + ".webp");
@@ -150,7 +172,7 @@ public class KaraokeCinemaServlet extends HttpServlet {
             throw new ServletException(e);
         }
         String json = JSON.writeValueAsString(stage).replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
-        req.setAttribute("karaokeSongs", songs);
+        req.setAttribute("karaokeSongs", new java.util.ArrayList<>(timed.keySet()));
         req.setAttribute("karaokeJson", json);
         req.setAttribute("canSing", canSing(req));
         req.setAttribute("pageTitle", com.github.skeliit.I18n.bundle(req).getProperty("menu.karaoke"));

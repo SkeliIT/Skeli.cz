@@ -35,7 +35,7 @@ public class AdminKaraokeServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String yt = req.getParameter("yt");
         try {
             List<KaraokeClip> clips = clips(getServletContext());
@@ -57,7 +57,7 @@ public class AdminKaraokeServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req)) { resp.setStatus(403); return; }
+        if (!AdminAuth.isAdmin(req)) { resp.setStatus(403); return; }
         String yt = req.getParameter("yt");
         resp.setContentType("application/json; charset=UTF-8");
         if (yt == null || !yt.matches("[A-Za-z0-9_-]{6,20}")) { resp.setStatus(400); resp.getWriter().write("{\"ok\":false}"); return; }
@@ -98,10 +98,5 @@ public class AdminKaraokeServlet extends HttpServlet {
         } catch (IOException ex) {
             return null;
         }
-    }
-
-    private static boolean isAdmin(HttpServletRequest req) {
-        Object role = req.getSession().getAttribute("role");
-        return role != null && "ADMIN".equals(role.toString());
     }
 }

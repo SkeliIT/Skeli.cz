@@ -23,11 +23,10 @@ public class AdminNewsletterServlet extends HttpServlet {
     private Connection getConn() throws SQLException {
         return Db.get();
     }
-    private boolean isAdmin(HttpSession s){ return s!=null && "ADMIN".equals(s.getAttribute("role")); }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req.getSession(false))) { resp.sendError(403); return; }
+        if (!AdminAuth.isAdmin(req.getSession(false))) { resp.sendError(403); return; }
         List<String[]> emails = new ArrayList<>();
         try (Connection conn = getConn();
              PreparedStatement ps = conn.prepareStatement("SELECT email, subscribed_at, unsubscribed_at, confirmed_at, id FROM newsletter_emails ORDER BY subscribed_at DESC");
@@ -50,7 +49,7 @@ public class AdminNewsletterServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (!isAdmin(req.getSession(false))) { resp.sendError(403); return; }
+        if (!AdminAuth.isAdmin(req.getSession(false))) { resp.sendError(403); return; }
         String action = req.getParameter("action");
         if ("test".equals(action) || "send".equals(action)) { compose(req, resp, action); return; }
         String id = req.getParameter("id");
