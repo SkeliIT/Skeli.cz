@@ -53,6 +53,7 @@ class PremiereIT extends UiTestSupport {
 
             // zrušená premiéra zmizí
             driver.get(BASE_URL + "/admin/song?uuid=" + uuid + "#premiere");
+            ((JavascriptExecutor) driver).executeScript("window.confirm = function () { return true; }");   // „Zrušit premiéru?“
             clickAndWaitReload(driver.findElement(By.cssSelector("#premiere input[value=clear_release] ~ button")), false);
             assertNull(queryString("SELECT release_at FROM songs WHERE uuid=?", uuid));
             driver.get(BASE_URL + "/?lang=cs");

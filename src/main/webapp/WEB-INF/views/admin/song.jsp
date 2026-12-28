@@ -552,7 +552,7 @@
     <section class="admin-card am-form">
       <h3>Kdy to vyjde</h3>
       <c:if test="${not empty premiere}"><p class="song-state"><span class="am-tag ok">${premiere.out ? 'vyšlo' : 'naplánováno'}</span> <b>${premiere.when}</b> · ${premiere.kind == 'song' ? 'nový song' : 'nové video'}</p></c:if>
-      <p class="am-note">Na úvodu i u písně poběží odpočet, po premiéře se 3&nbsp;dny ukazuje „Venku!“. Čas je pražský.</p>
+      <p class="am-note">Na úvodu i u písně poběží odpočet, po premiéře se 24&nbsp;hodin ukazuje „Venku!“. Čas je pražský.</p>
       <form method="post" action="/admin/song" class="admin-form">
           <input type="hidden" name="csrf" value="${csrf}">
           <input type="hidden" name="id" value="${song.id}">
